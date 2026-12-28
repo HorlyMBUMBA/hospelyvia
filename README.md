@@ -8,6 +8,8 @@ Hospelyvia centralise les dossiers patients, les rendez-vous, les consultations,
 
 Installez les dépendances avec `npm install`, configurez `.env` et MySQL, puis lancez `npm run db:setup`. Démarrez l’API avec `npm run dev:server` et l’interface avec `npm run dev` dans deux terminaux.
 
+Pour Hostinger et la production : `npm run build`, puis `npm start` (entrée Express `server.js`). L’interface et l’API sont servies ensemble. Voir [la configuration Hostinger](docs/hostinger-deployment.md) et `.env.hostinger.example`. Ne versionnez jamais de valeurs de mots de passe ou de clés.
+
 ## Documentation technique
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

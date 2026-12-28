@@ -1,3 +1,5 @@
+import {databaseConfig} from './database-config.js';
+import {attachProductionWeb} from './production-web.js';
 import {registerConsultedPatientsRoutes} from './consulted-patients-routes.js';
 import {accessibleConsultation} from './consulted-patients.js';
 import {registerClinicalDiagnosesRoutes} from './clinical-diagnoses-routes.js';
@@ -42,8 +44,9 @@ import { parseSubscriptionInput, subscriptionPermissions, parsePlanConfigInput, 
 import { getSuperAdmin } from "./super-admin.js";
 
 const app = express();
-const port = Number(process.env.PORT ?? 3001);
-const databaseName = process.env.MYSQL_DATABASE ?? "eclinic_db";
+const port = Number(process.env.PORT ?? (process.env.NODE_ENV==="production"?3000:3001));
+if(!Number.isInteger(port)||port<1||port>65535)throw Error("PORT doit être compris entre 1 et 65535.");
+const databaseName = databaseConfig.database;
 const jwtSecret = process.env.JWT_SECRET;
 const sessionCookie = "eclinic_session";
 const superAdminCookie = "eclinic_admin_session";
@@ -66,6 +69,7 @@ if (!jwtSecret || jwtSecret.length < 32) {
 }
 
 app.disable("x-powered-by");
+if(process.env.TRUST_PROXY!==undefined){const hops=Number(process.env.TRUST_PROXY);if(!Number.isInteger(hops)||hops<0||hops>10)throw Error("TRUST_PROXY doit être un nombre de relais entre 0 et 10.");app.set("trust proxy",hops);}
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
 
@@ -4552,6 +4556,8 @@ app.post("/api/auth/logout", (_request, response) => {
   response.status(204).end();
 });
 
+if(process.env.NODE_ENV==="production")attachProductionWeb(app);
+
 app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
   console.error("API request failed", error);
   response.status(500).json({ error: { code: "server_error" } });
@@ -4567,7 +4573,7 @@ try {
 if (process.exitCode !== 1) {
   let billingSweepRunning=false;
   const billingSweep=setInterval(async()=>{if(billingSweepRunning)return;billingSweepRunning=true;try{const[rows]=await pool.query<RowDataPacket[]>("SELECT DISTINCT clinic_id FROM hospitalisation WHERE DateSortie IS NULL");for(const row of rows)await syncAutomaticBilling(Number(row.clinic_id));}catch(error){console.error("Synchronisation quotidienne de facturation différée",error instanceof Error?error.message:"Erreur");}finally{billingSweepRunning=false;}},60_000);billingSweep.unref();
-  app.listen(port, () => {
+  app.listen(port, process.env.HOST??"0.0.0.0", () => {
     console.log(`API eClinic disponible sur http://127.0.0.1:${port}`);
   });
 }

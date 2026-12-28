@@ -11,7 +11,7 @@
     "admin:migrate-env": "tsx server/migrate-super-admin-env.ts",
     "admin:verify-password": "tsx server/verify-super-admin-password.ts",
     "server": "tsx server/index.ts",
-    "build": "tsc -b && tsc -p tsconfig.server.json && node scripts/build-client.mjs",
+    "build": "tsc -b && npm run build:server && node scripts/build-client.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "admin:migrate-users": "tsx server/migrate-super-admin-users.ts",
@@ -33,7 +33,7 @@
     "test:invoice-presentation": "tsx scripts/test-invoice-presentation.ts",
     "db:medicine-stock": "tsx server/setup-medicine-stock.ts",
     "test:medicine-stock": "node scripts/test-medicine-stock.mjs",
-    "build:server": "tsc -p tsconfig.server.json --noEmit false --outDir dist-server",
+    "build:server": "tsc -p tsconfig.server.json --noEmit false --outDir dist-server && node scripts/copy-server-assets.mjs",
     "server:compiled": "npm run build:server && node dist-server/server/index.js",
     "db:opening-stock": "tsx server/setup-opening-stock.ts",
     "test:medicine-search": "npm run build:server && node scripts/test-medicine-search.mjs",
@@ -47,7 +47,10 @@
     "db:clinical-diagnoses": "npm run build:server && node dist-server/server/setup-clinical-diagnoses.js",
     "test:clinical-diagnoses": "npm run build:server && node scripts/test-clinical-diagnoses.mjs",
     "db:consultation-referrals": "npm run build:server && node dist-server/server/setup-consultation-referrals.js",
-    "test:consulted-patients": "npm run build:server && node scripts/test-consulted-patients.mjs"
+    "test:consulted-patients": "npm run build:server && node scripts/test-consulted-patients.mjs",
+    "start": "node server.js",
+    "db:setup:compiled": "node dist-server/server/setup-db.js",
+    "test:deployment": "npm run build && node scripts/test-production-deployment.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -75,5 +78,8 @@
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.3.6"
+  },
+  "engines": {
+    "node": ">=22.12.0 <25"
   }
 }

@@ -1,3 +1,5 @@
+import {databaseConfig} from './database-config.js';
+import {selectConfiguredDatabase,schemaWithoutDatabaseSelection} from './database-bootstrap.js';
 import {initializeConsultationReferrals} from './consulted-patients.js';
 import {initializeClinicalDiagnoses} from './clinical-diagnoses-schema.js';
 import {initializeLaboratoryReferences} from "./lab-reference-config.js";
@@ -16,20 +18,17 @@ import pool from "./database.js";
 import { readFile } from "node:fs/promises";
 import mysql, { type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 
-const schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
-const databaseName = process.env.MYSQL_DATABASE ?? "eclinic_db";
+const schema = schemaWithoutDatabaseSelection(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
+const databaseName = databaseConfig.database;
 const connection = await mysql.createConnection({
-  host: process.env.MYSQL_HOST ?? "127.0.0.1",
-  port: Number(process.env.MYSQL_PORT ?? 3306),
-  user: process.env.MYSQL_USER ?? "root",
-  password: process.env.MYSQL_PASSWORD ?? "",
+  host:databaseConfig.host,port:databaseConfig.port,user:databaseConfig.user,password:databaseConfig.password,
   multipleStatements: true,
 });
 
 async function tableColumns(tableName: string): Promise<Set<string>> {
   const [columns] = await connection.query<RowDataPacket[]>(
     "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?",
-    [process.env.MYSQL_DATABASE ?? "eclinic_db", tableName],
+    [databaseName, tableName],
   );
   return new Set(columns.map((column) => String(column.COLUMN_NAME)));
 }
@@ -37,7 +36,7 @@ async function tableColumns(tableName: string): Promise<Set<string>> {
 async function tableExists(tableName: string): Promise<boolean> {
   const [rows] = await connection.query<RowDataPacket[]>(
     "SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? LIMIT 1",
-    [process.env.MYSQL_DATABASE ?? "eclinic_db", tableName],
+    [databaseName, tableName],
   );
   return rows.length > 0;
 }
@@ -167,6 +166,7 @@ async function migrateLegacyAppointments(): Promise<void> {
 }
 
 try {
+  await selectConfiguredDatabase(connection,databaseName,process.env.NODE_ENV==="production");
   const appointmentColumns = await tableColumns("rendezvous");
   if (appointmentColumns.size > 0 && !appointmentColumns.has("idmed")) {
     if (await tableExists("rendezvous_legacy_backup")) {
