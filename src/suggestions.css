@@ -1,0 +1,35 @@
+.suggestion-input{position:relative;display:block;min-width:0;width:100%}
+.suggestion-input>input{width:100%;box-sizing:border-box}
+.suggestion-options{position:absolute;inset:auto 0 auto 0;top:calc(100% + 4px);z-index:60;display:block;box-sizing:border-box;max-height:280px;overflow:auto;margin:0;padding:6px;border:1px solid #b6c9be;border-radius:12px;background:#fff;box-shadow:0 12px 30px #183c2826}
+.suggestion-options>button{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;min-height:48px;padding:12px;border:0;border-radius:8px;background:#fff;color:#203b2b;text-align:left;font:inherit;line-height:1.5;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.suggestion-options strong{font-size:14px;font-weight:650}
+.suggestion-options small{color:#526a59;font-size:12px}
+.suggestion-options>button:hover,.suggestion-options>button[aria-selected=true]{background:#eaf4ec}
+.suggestion-options>button:focus-visible{outline:2px solid #347653;outline-offset:-2px}
+
+@media(max-width:767px){
+  /* Keep results in the form flow: no clipping by modals, table scroll areas or the keyboard. */
+  :is(.suggestion-options,.appointment-patient-options,.hospital-patient-matches,.pharmacy-replacement-options,.medicine-picker-options){
+    position:relative!important;inset:auto!important;display:block;box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;
+    max-height:min(260px,35dvh)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain;touch-action:pan-y;
+    margin:6px 0 0!important;padding:5px!important;border:1px solid #b6c9be!important;border-radius:12px!important;box-shadow:0 5px 15px #183c2814!important;
+    scrollbar-width:thin;scroll-padding-block:6px;text-align:left;
+  }
+  :is(.suggestion-options,.appointment-patient-options,.hospital-patient-matches,.pharmacy-replacement-options) button,
+  .medicine-picker-options li[role=option]{
+    display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:center!important;gap:4px!important;box-sizing:border-box;
+    width:100%!important;min-width:0;min-height:56px!important;padding:12px!important;margin:0!important;text-align:left!important;
+    font-size:16px!important;line-height:1.45!important;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;touch-action:pan-y;
+  }
+  :is(.suggestion-options,.appointment-patient-options,.hospital-patient-matches,.pharmacy-replacement-options,.medicine-picker-options) :is(strong,small,span){
+    min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
+  }
+  .medicine-picker-options strong,.suggestion-options strong{font-size:15px!important;line-height:1.5}
+  :is(.suggestion-options,.appointment-patient-options,.hospital-patient-matches,.pharmacy-replacement-options,.medicine-picker-options) small{font-size:13px!important;line-height:1.45;flex:auto!important}
+  :is(.suggestion-input,.appointment-patient-field,.hospital-patient-field,.pharmacy-replacement-picker,.medicine-product-picker){min-width:0;max-width:100%}
+  input[role=combobox]{font-size:16px!important;min-height:44px}
+  .consultation-search-results{max-width:100%;box-sizing:border-box}
+  .consultation-search-result{flex-wrap:wrap;min-height:56px;gap:10px}
+  .consultation-result-copy{min-width:0;overflow-wrap:anywhere}
+  .consultation-result-action{white-space:normal}
+}
