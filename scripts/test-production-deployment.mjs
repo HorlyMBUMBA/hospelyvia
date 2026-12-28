@@ -20,7 +20,7 @@ try{
  await admin.query('CREATE DATABASE ??',[database]);await admin.query('CREATE TABLE ??.clinics(id INT PRIMARY KEY)',[database]);
  const listener=net.createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
  const env={...process.env,NODE_ENV:'production',PORT:String(port),HOST:'127.0.0.1',TRUST_PROXY:'1',DB_HOST:config.host,DB_PORT:String(config.port),DB_USER:config.user,DB_PASSWORD:config.password,DB_NAME:database,JWT_SECRET:randomBytes(48).toString('hex'),SMTP_HOST:'',DOTENV_CONFIG_PATH:'__nonexistent_deployment_test_env__'};for(const k of Object.keys(env))if(k.startsWith('MYSQL_')||k==='DATABASE_URL')delete env[k];
- child=spawn(process.execPath,['server.js'],{env,stdio:['ignore','pipe','pipe']});let logs='';child.stdout.on('data',b=>logs+=b.toString());child.stderr.on('data',b=>logs+=b.toString());
+ child=spawn(process.execPath,['-e',"require('./server.js')"],{env,stdio:['ignore','pipe','pipe']});let logs='';child.stdout.on('data',b=>logs+=b.toString());child.stderr.on('data',b=>logs+=b.toString());
  const base='http://127.0.0.1:'+port;let ready=false;for(let i=0;i<100;i++){try{const r=await fetch(base+'/api/health');if(r.ok){ready=true;break;}}catch{}if(child.exitCode!==null)break;await new Promise(resolve=>setTimeout(resolve,100));}
  assert.ok(ready,'Le serveur de production doit démarrer avec les seules variables DB_*.');
  assert.equal((await (await fetch(base+'/api/health')).json()).status,'ok');const home=await fetch(base+'/');assert.equal(home.status,200);const html=await home.text();assert.match(html,/Hospelyvia/);assert.match(home.headers.get('cache-control'),/no-store/);
