@@ -1,0 +1,47 @@
+.clinic-users-page .clinic-user-row {grid-template-columns:minmax(180px,1fr) auto;gap:14px 20px;padding:22px 0;}
+.clinic-users-page .clinic-user-doctor {grid-column:1;}
+.clinic-users-page .clinic-user-role-badges {grid-column:1;display:flex;flex-wrap:wrap;gap:8px;}
+.clinic-users-page .clinic-user-role-badges>span {display:inline-flex;padding:5px 9px;border:1px solid #d8e8dc;border-radius:20px;background:#eef6f0;color:#427154;font-size:10px;line-height:1.6;}
+.clinic-users-page .clinic-user-role-badges>.custom {background:#f4f6f5;border-color:#e4eae6;color:#748478;}
+.clinic-users-page .clinic-user-actions {grid-column:2;grid-row:2/4;align-self:end;gap:9px;max-width:450px;}
+.clinic-users-page .clinic-user-actions button {min-height:40px;padding:8px 12px;font-size:11px;}
+.clinic-users-page .clinic-user-modal {width:min(900px,100%);max-height:calc(100dvh - 40px);overflow:auto;}
+.clinic-role-picker {min-width:0;border:1px solid #dce8df;padding:22px;border-radius:14px;margin:0;}
+.clinic-role-picker legend {font-size:14px;font-weight:750;color:#355f43;padding:0 8px;}
+.clinic-role-picker>p,.clinic-role-help,.clinic-effective-access>p,.clinic-individual-access>p {color:#657e6b;font-size:12px;line-height:1.8;margin:0 0 18px;}
+.clinic-role-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.clinic-role-picker .clinic-role-option {display:flex;flex-direction:row;align-items:flex-start;gap:12px;min-width:0;padding:18px;border:1px solid #dce6df;border-radius:12px;background:#fff;cursor:pointer;}
+.clinic-role-picker .clinic-role-option.selected {background:#eff7f1;border-color:#8db59a;}
+.clinic-role-picker .clinic-role-option input[type=checkbox] {margin:3px 0 0;width:19px;min-width:19px;height:19px;min-height:19px;padding:0;accent-color:#36704b;flex-shrink:0;}
+.clinic-role-picker .clinic-role-option input:focus-visible {outline:2px solid #377c50;outline-offset:3px;}
+.clinic-role-picker .clinic-role-option>span {display:grid;gap:7px;min-width:0;}
+.clinic-role-picker .clinic-role-option strong {font-size:13px;line-height:1.6;color:#355c42;}
+.clinic-role-picker .clinic-role-option small {font-size:11px;font-weight:450;line-height:1.8;color:#68806f;}
+.clinic-role-picker .clinic-role-help {display:block;margin:18px 0 0;font-size:11px;}
+.clinic-effective-access {padding:22px;border:1px solid #dfe9e2;border-radius:14px;background:#f7faf8;}
+.clinic-effective-access h3 {margin:0 0 8px;font-size:14px;color:#3a6348;}
+.clinic-effective-access>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.clinic-effective-access>div>span {display:grid;gap:5px;padding:11px 13px;border-radius:9px;background:#fff;border:1px solid #e6ede8;min-width:0;}
+.clinic-effective-access strong {font-size:11px;color:#496f55;line-height:1.6;}
+.clinic-effective-access small {font-size:10px;color:#6c8272;line-height:1.7;}
+.clinic-individual-access {padding:18px;border:1px solid #e0e9e3;border-radius:12px;min-width:0;}
+.clinic-individual-access>summary {font-size:12px;font-weight:700;color:#4d755b;line-height:1.8;cursor:pointer;}
+.clinic-individual-access[open]>summary {margin-bottom:16px;}
+.clinic-individual-access .permission-matrix {overflow:auto;}
+.clinic-individual-access .permission-row {grid-template-columns:minmax(155px,1fr) repeat(4,65px);min-width:435px;min-height:42px;}
+.clinic-role-target {display:grid;gap:5px;padding:18px;border:1px solid #dce8df;border-radius:12px;background:#f4f8f5;color:#3f6950;overflow-wrap:anywhere;}
+.clinic-role-target strong {font-size:15px;}
+.clinic-role-target span,.clinic-role-target small {font-size:12px;color:#6d8575;line-height:1.7;}
+.clinic-role-warning {margin:0;padding:14px 16px;border:1px solid #eee0bd;background:#fff9ed;color:#8a6b32;font-size:12px;line-height:1.8;border-radius:10px;}
+@media(max-width:650px){
+ .clinic-users-page .clinic-user-row {grid-template-columns:minmax(0,1fr);gap:12px;}
+ .clinic-users-page .clinic-user-status {justify-self:start;}
+ .clinic-users-page .clinic-user-actions {grid-column:1;grid-row:auto;justify-content:flex-start;max-width:none;}
+ .clinic-users-page .clinic-user-actions button {min-height:44px;flex:1 1 100px;}
+ .clinic-users-page .clinic-user-modal {max-height:calc(100dvh - 24px);padding:18px;}
+ .clinic-role-picker {padding:16px;}
+ .clinic-role-options,.clinic-effective-access>div {grid-template-columns:minmax(0,1fr);}
+ .clinic-role-picker .clinic-role-option {padding:16px;}
+ .clinic-effective-access {padding:18px;}
+ .clinic-individual-access {padding:12px;}
+}

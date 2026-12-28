@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {searchMedicines,resolveMedicineScan,medicineNameMatches} from '../dist-server/shared/medicine-search.js';
+
+const base={active:true,packaging:'Boîte'};
+const products=[{...base,id:1,name:'Paracétamol 500 mg',barcode:'001234'},{...base,id:2,name:'Amoxicilline',barcode:'009876'},{...base,id:3,name:'Produit A',barcode:'DUPLICATE'},{...base,id:4,name:'Produit B',barcode:'DUPLICATE'},{...base,id:5,name:'Retiré',barcode:'ARCHIVE',active:false},{...base,id:6,name:'Sans code',barcode:'0'}];
+assert.equal(searchMedicines(products,'paracetamol')[0].id,1);
+assert.equal(medicineNameMatches(products[0],'paracetamol'),true);
+assert.equal(medicineNameMatches(products[0],'0012'),false,'A partial barcode is not a typed medicine name');
+assert.equal(medicineNameMatches(products[0],''),false);
+assert.equal(searchMedicines(products,'500 boite')[0].id,1);
+assert.equal(searchMedicines(products,'009876')[0].id,2);
+assert.deepEqual(resolveMedicineScan(products,'001234').map(p=>p.id),[1]);
+assert.deepEqual(resolveMedicineScan(products,'1234'),[],'Leading zeroes are significant');
+assert.deepEqual(resolveMedicineScan(products,'1'),[],'Unknown numeric scan must not be guessed as a product ID');
+assert.deepEqual(resolveMedicineScan(products,'0012'),[],'Partial scan must not select a medicine');
+assert.deepEqual(resolveMedicineScan(products,'DUPLICATE').map(p=>p.id),[3,4],'Duplicate barcodes require an explicit selection');
+assert.deepEqual(resolveMedicineScan(products,'0'),[]);
+assert.deepEqual(resolveMedicineScan(products,'ARCHIVE'),[]);
+for(const value of ['MEDICAMENT:2','MEDICINE:2','PRODUCT:2','{"productId":2}','{"code_prod":2}','https://example.invalid/qr?productId=2'])assert.equal(resolveMedicineScan(products,value)[0].id,2);
+assert.equal(resolveMedicineScan(products,'{"barcode":"001234"}')[0].id,1);
+assert.equal(resolveMedicineScan(products,'https://example.invalid/qr?barcode=001234')[0].id,1);
+assert.deepEqual(resolveMedicineScan(products,'{"barcode":"missing","productId":1}'),[],'A missing barcode cannot silently fall back to a different identifier');
+for(const value of ['{broken','[]','{"productId":-1}','javascript:alert(1)','https://example.invalid/no-code','x'.repeat(2049)])assert.deepEqual(resolveMedicineScan(products,value),[]);
+assert.deepEqual(searchMedicines(products,'Retiré'),[]);
+console.log('OK: accent-insensitive autocomplete, exact scan matching, leading zeroes, duplicate/unknown code protection, structured QR identifiers and exclusion of archived medicines.');

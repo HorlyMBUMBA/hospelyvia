@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {profileApplies,profilesOverlap,completedAge} from '../dist-server/shared/lab-reference-selection.js';
+const p={id:1,idexamen:161,clinic_id:1,reference_status:'validated',version:2,parameter_name:'TSH',method:'ECLIA',device:'Roche e 801',reagent:'TSH v6',specimen:'Sérum',unit:'µIU/mL',sex:'female',clinical_context:'not_pregnant',age_min_days:null,age_max_days:null,age_min_value:18,age_max_value_exclusive:65,age_unit:'years',valnormal:'test'};
+const c={clinicId:1,examCatalogueId:161,birthDate:'2000-06-15',sex:'Femme',date:'2018-06-15',clinicalContext:'not_pregnant'};
+assert.equal(profileApplies(p,c),true);for(const change of [{date:'2018-06-14'},{date:'2065-06-15'},{sex:'Homme'},{birthDate:null},{date:'2026-02-30'},{clinicId:2},{examCatalogueId:99},{clinicalContext:'general'}])assert.equal(profileApplies(p,{...c,...change}),false);
+assert.equal(profileApplies({...p,reference_status:'reviewed'},c),false);
+assert.equal(completedAge('2020-01-31','2020-02-29','months'),1);assert.equal(completedAge('2020-01-31','2020-03-01','months'),1);assert.equal(completedAge('2020-02-29','2021-03-01','years'),1);assert.equal(completedAge('2020-02-29','2021-02-28','years'),1);
+assert.equal(profilesOverlap(p,{...p,id:2}),true);assert.equal(profilesOverlap(p,{...p,id:2,sex:'male'}),false);assert.equal(profilesOverlap(p,{...p,id:2,age_min_value:65,age_max_value_exclusive:90}),false);assert.equal(profilesOverlap(p,{...p,id:2,device:'Siemens Atellica'}),false);assert.equal(profilesOverlap(p,{...p,id:2,sex:'all'}),true);
+assert.equal(profileApplies({...p,sex:'all',age_min_value:null,age_max_value_exclusive:null,age_unit:null},c),false);assert.equal(profileApplies({...p,sex:'all',age_min_value:null,age_max_value_exclusive:null,age_unit:null,all_ages_confirmed:true},{...c,birthDate:null}),true);
+console.log('Sélection labo : âge à la date du résultat, mois calendaires, sexe, contexte, clinique, chevauchements et profils inactifs vérifiés.');

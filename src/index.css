@@ -1,0 +1,31 @@
+:root {
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  color: #244536;
+  background: #f4f8f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.lab-result-flags{margin:1rem 0;padding:1rem;border:1px solid #dce5ef;border-radius:12px;background:#f8fafc;min-width:0}.lab-result-flags table{width:100%;border-collapse:collapse;text-align:left}.lab-result-flags th,.lab-result-flags td{padding:.65rem;vertical-align:top;border-bottom:1px solid #dce5ef}.lab-result-flags small{display:block;margin-top:.35rem;line-height:1.5;color:#475569}.lab-flag{display:inline-block;padding:.25rem .6rem;border-radius:999px;font-weight:700}.lab-flag-low{background:#dbeafe;color:#1e40af}.lab-flag-high{background:#fee2e2;color:#991b1b}.lab-flag-normal{background:#dcfce7;color:#166534}.lab-flag-uninterpretable{background:#fef3c7;color:#92400e}.lab-result-flags .table-scroll{overflow-x:auto}
+
+.lab-critical-alert{margin:1rem 0;padding:1.2rem;border:3px solid #b91c1c;border-left-width:8px;border-radius:12px;background:#fff1f2;color:#7f1d1d;box-shadow:0 4px 18px #991b1b15}.lab-critical-alert>strong{display:block;font-size:1.05rem;letter-spacing:.025em}.lab-critical-alert p{color:#7f1d1d;margin:.55rem 0}.lab-critical-alert ul{padding-left:1.25rem;margin:.7rem 0}.lab-critical-alert li{margin:.6rem 0}.lab-critical-alert li span,.lab-critical-alert small{display:block;color:#7f1d1d;line-height:1.5}.lab-critical-patient-results{margin:1rem 0}.lab-critical-patient-results>h3{color:#991b1b}.lab-critical-patient-results article{margin-bottom:1rem}
+
+.lab-critical-handled{border-color:#15803d;background:#f0fdf4;color:#14532d;box-shadow:none}.lab-critical-handled p,.lab-critical-handled li span,.lab-critical-handled small{color:#14532d}.lab-care-comment{white-space:pre-wrap}.lab-care-filters{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}.lab-care-filters button[aria-pressed=true]{background:#1e3a5f;color:white}.lab-care-form{padding:1.2rem;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;margin:1rem 0}.lab-care-form>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}.lab-care-form label{display:flex;flex-direction:column;gap:.4rem;margin:.8rem 0}.lab-care-form button{margin-right:.7rem}

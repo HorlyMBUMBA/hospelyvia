@@ -1,0 +1,87 @@
+import 'dotenv/config';
+import mysql from 'mysql2/promise';
+import bcrypt from 'bcryptjs';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import net from 'node:net';
+const testDatabase='hospelyvia_settings_test_'+randomBytes(6).toString('hex');assert.match(testDatabase,/^hospelyvia_settings_test_[a-f0-9]{12}$/);
+const db=await mysql.createConnection({host:process.env.MYSQL_HOST??'127.0.0.1',port:Number(process.env.MYSQL_PORT??3306),user:process.env.MYSQL_USER??'root',password:process.env.MYSQL_PASSWORD??''});
+let child;let logs='';
+try{
+ await db.query('CREATE DATABASE ??',[testDatabase]);
+ const source=process.env.MYSQL_DATABASE??'eclinic_db';const[tables]=await db.query("SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA=? AND TABLE_TYPE='BASE TABLE'",[source]);
+ for(const row of tables)await db.query('CREATE TABLE ??.?? LIKE ??.??',[testDatabase,row.TABLE_NAME,source,row.TABLE_NAME]);
+ const modules=[...(await readFile('shared/permissions.ts','utf8')).matchAll(/id: "([a-zA-Z]+)"/g)].map(match=>match[1]);
+ const full=Object.fromEntries(modules.map(id=>[id,{read:true,create:true,update:true,delete:true}]));const doctorOnly=Object.fromEntries(modules.map(id=>[id,{read:['consultation','examRecommendation'].includes(id),create:id==='examRecommendation',update:false,delete:false}]));
+ const password=randomBytes(24).toString('hex');const hash=await bcrypt.hash(password,4);const today=new Date().toISOString().slice(0,10);
+ await db.query("INSERT INTO ??.clinics(id,name,status) VALUES (1,'Origin test clinic','active'),(2,'Other test clinic','active')",[testDatabase]);
+ for(const id of[1,2]){await db.query("INSERT INTO ??.clinic_subscriptions(clinic_id,plan,starts_on,ends_on,modules) VALUES (?,'trial',?,DATE_ADD(?,INTERVAL 29 DAY),?)",[testDatabase,id,today,today,JSON.stringify(modules)]);await db.query("INSERT INTO ??.entite(code_entite,clinic_id,nom_entite) VALUES (?,?,'Privé')",[testDatabase,id,id]);}
+ for(const id of['trial','standard','professional'])await db.query("INSERT INTO ??.subscription_plans(id,modules,price_usd) VALUES (?,?,0)",[testDatabase,id,JSON.stringify(modules)]);
+ await db.query("INSERT INTO ??.medecin(idmed,idspec,noms_med) VALUES (1,1,'Doctor owner'),(2,1,'Doctor other')",[testDatabase]);
+ await db.query("INSERT INTO ??.users(id,clinic_id,name,email,password_hash,role,account_status,doctor_id,permissions) VALUES (1,1,'Owner','owner@test.invalid',?,'clinic_admin','active',1,?), (2,2,'Other clinic','other@test.invalid',?,'clinic_admin','active',2,?), (3,1,'Other doctor','doctor@test.invalid',?,'clinic_user','active',2,?)",[testDatabase,hash,JSON.stringify(full),hash,JSON.stringify(full),hash,JSON.stringify(doctorOnly)]);
+ await db.query("INSERT INTO ??.patient(IdPat,clinic_id,NomPat,SexePat,code_entite) VALUES (1,1,'Test patient','Non renseigné',1)",[testDatabase]);
+ await db.query("INSERT INTO ??.consultation(IDCons,clinic_id,idmed,IdPat,dateCons,HeureCons,plainte,examenClinique,Diagnostic,trait_soins,hma,CA,author_name) VALUES (1,1,1,1,?,'09:00','Test','Test','Test','Test','','','Doctor owner')",[testDatabase,today]);
+ await db.query("INSERT INTO ??.examenlabo(id,categorieExam,LIBELLE) VALUES (1,'Biologie','Test analyse A'),(2,'Biologie','Test analyse B'),(3,'Imagerie','Test image C')",[testDatabase]);
+ const listener=net.createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
+ child=spawn(process.execPath,['--import','tsx','server/index.ts'],{cwd:process.cwd(),env:{...process.env,MYSQL_DATABASE:testDatabase,PORT:String(port),NODE_ENV:'test',JWT_SECRET:randomBytes(48).toString('hex')},windowsHide:true,stdio:['ignore','pipe','pipe']});child.stdout.on('data',chunk=>logs+=chunk);child.stderr.on('data',chunk=>logs+=chunk);
+ const base=`http://127.0.0.1:${port}`;let ready=false;for(let i=0;i<100;i++){try{ready=(await fetch(base+'/api/health')).ok;}catch{}if(ready)break;if(child.exitCode!==null)throw new Error(logs);await new Promise(resolve=>setTimeout(resolve,100));}assert.ok(ready,logs);
+ async function login(email){const response=await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password})});assert.equal(response.status,200,logs);return{cookie:response.headers.get('set-cookie').split(';')[0],'content-type':'application/json'};}
+ const owner=await login('owner@test.invalid'),other=await login('other@test.invalid'),otherDoctor=await login('doctor@test.invalid');
+ const request=(path,method='GET',body,headers=owner)=>fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+
+ const api='/api/clinic/settings/';
+ assert.equal((await fetch(base+api+'entities')).status,401);
+ for(const kind of ['entities','rooms','specialties'])assert.equal((await request(api+kind,'GET',undefined,otherDoctor)).status,403,'Settings require clinic admin');
+ assert.equal((await request(api+'unknown')).status,404);
+ async function rows(kind,headers=owner){const response=await request(api+kind,'GET',undefined,headers);assert.equal(response.status,200,logs);return (await response.json()).items;}
+ async function idFor(kind,name){return (await rows(kind)).find(row=>row.name===name).id;}
+ assert.equal((await request(api+'entities','POST',{name:'Enterprise demo'})).status,201);
+ const entityId=await idFor('entities','Enterprise demo');
+ assert.equal((await request(api+'entities','POST',{name:'Enterprise demo'})).status,409);
+ assert.equal((await request(api+'entities/'+entityId,'PUT',{name:'Enterprise renamed'},other)).status,404);
+ assert.equal((await request(api+'entities/'+entityId,'DELETE',undefined,other)).status,404);
+ assert.equal((await request(api+'entities/'+entityId,'PUT',{name:'Enterprise renamed'})).status,200);
+ await db.query('UPDATE ??.patient SET code_entite=? WHERE IdPat=1',[testDatabase,entityId]);
+ assert.equal((await rows('entities')).find(row=>row.id===entityId).usageCount,1);
+ assert.equal((await request(api+'entities/'+entityId,'DELETE')).status,409,'Linked patient prevents deletion');
+ assert.equal((await request(api+'entities/1','PUT',{name:'Changed default'})).status,409);
+ assert.equal((await request(api+'entities/1','DELETE')).status,409);
+ await db.query('UPDATE ??.patient SET code_entite=1 WHERE IdPat=1',[testDatabase]);
+ assert.equal((await request(api+'entities/'+entityId,'DELETE')).status,204);
+ assert.ok(!(await rows('entities',other)).some(row=>row.id===entityId));
+ assert.equal((await request(api+'rooms','POST',{name:'Room A',capacity:2})).status,201);
+ const roomId=await idFor('rooms','Room A');
+ assert.equal((await request(api+'rooms','POST',{name:'Room A',capacity:2})).status,409);
+ assert.equal((await request(api+'rooms','POST',{name:'Invalid',capacity:0})).status,400);
+ assert.equal((await request(api+'rooms/'+roomId,'PUT',{name:'Intrusion',capacity:1},other)).status,404);
+ await db.query("INSERT INTO ??.hospitalisation(clinic_id,IdPat,idmed,IdCh,DateAdm,HeureAdm,TypeAdm,MotifAdm) VALUES (1,1,1,?,?,'09:00','Test','Test'),(1,1,1,?,?,'10:00','Test','Test')",[testDatabase,roomId,today,roomId,today]);
+ assert.equal((await rows('rooms')).find(row=>row.id===roomId).occupied,2);
+ assert.equal((await request(api+'rooms/'+roomId,'PUT',{name:'Room A',capacity:1})).status,409);
+ assert.equal((await request(api+'rooms/'+roomId,'PUT',{name:'Room renamed',capacity:3})).status,200);
+ assert.equal((await request(api+'rooms/'+roomId,'DELETE')).status,409);
+ await db.query('UPDATE ??.hospitalisation SET DateSortie=?',[testDatabase,today]);
+ assert.equal((await request(api+'rooms/'+roomId,'DELETE')).status,409,'Historical stays preserved');
+ assert.equal((await request(api+'rooms','POST',{name:'Unused room',capacity:1})).status,201);
+ const unusedRoom=await idFor('rooms','Unused room');assert.equal((await request(api+'rooms/'+unusedRoom,'DELETE')).status,204);
+ await db.query("INSERT INTO ??.specialite(idSpec,libelle_spec) VALUES (1,'Shared legacy')",[testDatabase]);
+ assert.ok((await rows('specialties')).find(row=>row.id===1).shared);
+ assert.equal((await request(api+'specialties/1','PUT',{name:'Forbidden shared edit',kind:'specialty'})).status,404);
+ assert.equal((await request(api+'specialties/1','DELETE')).status,404);
+ assert.equal((await request(api+'specialties','POST',{name:'Pediatrics',kind:'specialty'})).status,201);
+ assert.equal((await request(api+'specialties','POST',{name:'Laboratory',kind:'service'})).status,201);
+ const specialtyId=await idFor('specialties','Pediatrics'),serviceId=await idFor('specialties','Laboratory');
+ assert.equal((await request(api+'specialties','POST',{name:'Pediatrics',kind:'specialty'})).status,409);
+ assert.equal((await request(api+'specialties','POST',{name:'Invalid',kind:'bad'})).status,400);
+ assert.ok(!(await rows('specialties',other)).some(row=>row.id===specialtyId));
+ assert.equal((await request(api+'specialties/'+specialtyId,'PUT',{name:'Other clinic edit',kind:'service'},other)).status,404);
+ assert.equal((await request(api+'specialties/'+specialtyId,'DELETE',undefined,other)).status,404);
+ assert.equal((await request(api+'specialties/'+serviceId,'PUT',{name:'Laboratory renamed',kind:'service'})).status,200);
+ await db.query('UPDATE ??.medecin SET idspec=? WHERE idmed=1',[testDatabase,specialtyId]);
+ assert.equal((await request(api+'specialties/'+specialtyId,'DELETE')).status,409);
+ assert.equal((await request(api+'specialties/'+serviceId,'DELETE')).status,204);
+ assert.equal((await request(api+'rooms/not-an-id','DELETE')).status,400);
+ console.log('OK: admin-only settings CRUD, clinic isolation, duplicate names, protected shared/default records, patient references, room occupancy and historical stays, specialty references.');
+}finally{if(child&&child.exitCode===null){const stopped=once(child,'exit');child.kill();await stopped;}await db.query('DROP DATABASE IF EXISTS ??',[testDatabase]);await db.end();}

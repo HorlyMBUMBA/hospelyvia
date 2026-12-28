@@ -1,0 +1,404 @@
+/* Shared, accessible controls and typography for every eClinic module. */
+:root {
+  color-scheme: light;
+  --ui-ink: #203b2b;
+  --ui-text: #304b39;
+  --ui-muted: #586f60;
+  --ui-border: #a9bbae;
+  --ui-border-soft: #d4dfd6;
+  --ui-surface: #fff;
+  --ui-surface-soft: #f5f8f5;
+  --ui-accent: #28683b;
+  --ui-accent-hover: #1e552f;
+  --ui-focus: #176b36;
+  --ui-danger: #a9362e;
+  --ui-control-height: 44px;
+  --ui-radius: 8px;
+  font-size: 16px;
+}
+
+body,
+input,
+select,
+textarea,
+button {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+}
+
+body {
+  color: var(--ui-text);
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea,
+[tabindex]:not([tabindex="-1"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role="option"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 3px solid var(--ui-focus) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px #e5f3e8 !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  min-width: 0;
+  min-height: var(--ui-control-height);
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: var(--ui-radius) !important;
+  background-color: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  font-size: 14px !important;
+  line-height: 1.45;
+  box-shadow: 0 1px 2px #172b1c0a;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover,
+select:hover,
+textarea:hover {
+  border-color: #718d78 !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--ui-focus) !important;
+  outline: 0;
+  box-shadow: 0 0 0 3px #176b3626 !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #66796b !important;
+  opacity: 1;
+}
+
+select {
+  padding-right: 34px;
+  cursor: pointer;
+}
+
+select option {
+  min-height: 36px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #203b2b;
+  font-size: 14px;
+}
+
+textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.exam-results-entry textarea {
+  min-height: 112px;
+  height: 112px;
+  padding-block: 9px;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ui-accent);
+}
+
+label {
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+form label,
+.filter-row label,
+.appointment-period-filters label,
+.performance-filters label,
+.date-range-filter label,
+.pharmacy-filter-field,
+.exam-results-filter-fields label,
+.hospital-discharge label {
+  color: var(--ui-text) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.4;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled,
+button:disabled {
+  cursor: not-allowed !important;
+  opacity: .7;
+}
+
+button {
+  color: var(--ui-text);
+  line-height: 1.35;
+}
+
+button:not(.icon-quiet):not(.notification-button):not(.mobile-menu-button):not(.profile-card):not(.topbar-user):not(.appointment-edit):not(.table-action):not(.patient-cell):not(.appointment-item):not(.schedule-patient):not(.pharmacy-medication-main):not(.exam-results-queue-item):not(.exam-results-exam-choice) {
+  min-height: 38px;
+}
+
+.primary-button {
+  min-height: 42px !important;
+  padding-inline: 17px;
+  border-radius: 9px;
+  background: var(--ui-accent) !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 750;
+  box-shadow: 0 2px 6px #173c2250;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: var(--ui-accent-hover) !important;
+  box-shadow: 0 4px 10px #173c2240;
+}
+
+.secondary-button,
+.cancel-button {
+  min-height: 40px !important;
+  padding: 8px 13px;
+  border: 1px solid #819889 !important;
+  border-radius: 8px;
+  background: #fff !important;
+  color: #254c31 !important;
+  font-size: 13px !important;
+  font-weight: 700;
+  box-shadow: 0 1px 2px #172b1c0a;
+}
+
+.secondary-button:hover:not(:disabled),
+.cancel-button:hover:not(:disabled) {
+  border-color: #28683b !important;
+  background: #f0f7f1 !important;
+  color: #174d29 !important;
+}
+
+.access-notice,
+[role="alert"] {
+  line-height: 1.55;
+}
+
+.nav-link,
+.workflow-link {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.nav-caption {
+  color: #c3dfcb;
+  font-size: 11px;
+}
+
+.panel-heading h2,
+.panel h2,
+.panel h3 {
+  line-height: 1.4;
+}
+
+.panel-heading p,
+.consultation-muted,
+.panel small {
+  line-height: 1.5;
+}
+
+.main-content .panel-heading p,
+.main-content .welcome-row p,
+.main-content .panel small,
+.main-content .table-footer,
+.main-content .date-label,
+.main-content .consultation-muted,
+.main-content .hospital-section-kicker,
+.main-content .pharmacy-patient-main small,
+.main-content .exam-results-queue-item small,
+.main-content .remaining-heading p {
+  color: #506657;
+}
+
+.hospital-form-grid,
+.hospital-discharge-grid,
+.consultation-form-grid,
+.consultation-search-form,
+.remaining-form,
+.exam-results-entry,
+.invoice-item-edit {
+  gap: 12px;
+}
+
+.hospital-form-grid label,
+.hospital-discharge-grid label,
+.consultation-form-grid label,
+.remaining-form label,
+.exam-results-entry > label {
+  gap: 7px;
+}
+
+.patient-file-facts small,
+.metric-top,
+.metric-foot,
+.appointment-time small,
+.appointment-info small,
+.performance-metrics span,
+.hospital-room-capacity,
+.hospital-list-count {
+  color: #506657 !important;
+}
+
+.patient-table,
+.hospital-table,
+.journey-table {
+  color: var(--ui-text);
+}
+
+.patient-table th,
+.hospital-table th,
+.journey-table th {
+  min-height: 42px;
+  padding: 11px 12px !important;
+  background: #eef3ef !important;
+  color: #294333 !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  line-height: 1.4;
+}
+
+.patient-table td,
+.hospital-table td,
+.journey-table td {
+  padding: 12px !important;
+  color: #354f3d !important;
+  font-size: 13px !important;
+  line-height: 1.5;
+}
+
+.patient-cell strong,
+.patient-cell small,
+.hospital-table td strong,
+.hospital-table td small,
+.journey-table td small {
+  color: #304b39 !important;
+  line-height: 1.45;
+}
+
+.appointment-patient-options,
+.hospital-patient-matches,
+.pharmacy-replacement-options {
+  max-height: min(320px, 45vh) !important;
+  padding: 6px !important;
+  border: 1px solid #829787 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 12px 28px #1c35232a !important;
+}
+
+.appointment-patient-options button,
+.hospital-patient-matches button,
+.pharmacy-replacement-options button {
+  min-height: 44px !important;
+  padding: 9px 11px !important;
+  border-radius: 7px !important;
+  color: #203b2b !important;
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+
+.appointment-patient-options button:hover,
+.appointment-patient-options button[aria-selected="true"],
+.hospital-patient-matches button:hover,
+.hospital-patient-matches button[aria-selected="true"],
+.pharmacy-replacement-options button:hover,
+.pharmacy-replacement-options button.active,
+.pharmacy-replacement-options button[aria-selected="true"] {
+  background: #eaf4ec !important;
+  color: #174d29 !important;
+}
+
+.appointment-patient-options small,
+.hospital-patient-matches small,
+.pharmacy-replacement-options button small {
+  color: #526a59 !important;
+  font-size: 12px !important;
+}
+
+.status-badge,
+.hospital-status,
+.pharmacy-status,
+.exam-results-queue-status {
+  font-size: 12px !important;
+  font-weight: 750;
+}
+
+.date-range-filter select,
+.date-range-filter input,
+.appointment-period-filters select,
+.appointment-period-filters input,
+.performance-filters input {
+  min-height: 42px !important;
+  color: #203b2b !important;
+}
+
+.empty-state,
+.appointment-empty,
+.hospital-empty,
+.vitals-empty-panel {
+  color: #445f4c;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .main-content {
+    padding-inline: clamp(16px, 3vw, 26px);
+  }
+  .welcome-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  :root { --ui-control-height: 46px; }
+  .main-content { padding: 18px 14px 24px; }
+  .panel { border-radius: 10px; }
+  .panel-heading { align-items: flex-start; flex-wrap: wrap; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .patient-table,
+  .hospital-table,
+  .journey-table { min-width: 680px; }
+  .appointment-tabs,
+  .hospital-tabs { flex-wrap: wrap; }
+  .appointment-tabs button,
+  .hospital-tabs button { min-height: 44px; }
+  .primary-button,
+  .secondary-button { white-space: normal; }
+  .consultation-queue-controls,
+  .date-range-filter,
+  .appointment-period-filters { width: 100%; }
+  .date-range-filter label,
+  .appointment-period-filters label { flex: 1 1 130px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

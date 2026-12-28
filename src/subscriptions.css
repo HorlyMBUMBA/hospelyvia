@@ -1,0 +1,58 @@
+.subscription-panel { grid-column: 1 / -1; flex-basis: 100%; width: 100%; border-top: 1px solid #e3e9ed; padding-top: 18px; margin-top: 10px; }
+.admin-clinic-card { flex-wrap: wrap; }
+.subscription-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.subscription-summary strong { color: #173d43; font-size: 15px; }
+.subscription-summary small { display: block; margin-top: 8px; color: #637780; }
+.subscription-badge { display: inline-block; border-radius: 20px; padding: 4px 10px; margin-left: 10px; font-size: 11px; font-weight: 700; background: #eef2f4; color: #53646d; }
+.subscription-badge.active { background: #e0f4ec; color: #226648; }
+.subscription-badge.expired, .subscription-badge.suspended { background: #fce9e6; color: #a63e31; }
+.subscription-badge.scheduled { background: #e8effd; color: #355caa; }
+.subscription-form { padding-top: 22px; display: grid; gap: 18px; }
+.subscription-form fieldset { border: 1px solid #dce6e8; border-radius: 12px; padding: 18px; margin: 0; min-width: 0; }
+.subscription-form legend { padding: 0 8px; color: #24515a; font-size: 13px; font-weight: 700; }
+.subscription-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.subscription-fields label, .subscription-note { display: grid; gap: 7px; font-size: 12px; color: #485e66; font-weight: 600; }
+.subscription-fields input, .subscription-fields select, .subscription-note textarea { box-sizing: border-box; width: 100%; border: 1px solid #cbdadd; border-radius: 8px; padding: 10px; background: white; font: inherit; color: #1d414b; }
+.subscription-fields input[readonly] { background: #f1f6f5; }
+.subscription-form fieldset > p { font-size: 12px; color: #617780; line-height: 1.7; margin-bottom: 0; }
+.subscription-modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.subscription-modules label { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.5; color: #264d55; }
+.subscription-modules input { accent-color: #167b75; }
+.subscription-modules .unavailable { color: #86979d; }
+.subscription-modules small { font-size: 10px; }
+.subscription-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.subscription-actions .admin-approve { border: 0; border-radius: 8px; padding: 12px 18px; background: #127b70; color: white; font-weight: 600; cursor: pointer; }
+.subscription-notice { padding: 12px; background: #edf5f5; border-radius: 8px; font-size: 13px; }
+.subscription-history { display: grid; gap: 12px; }
+.subscription-history h3 { font-size: 14px; margin: 0; }
+.subscription-history article { display: grid; gap: 6px; padding: 12px; background: #f6f9fa; border-radius: 8px; font-size: 12px; }
+.subscription-history span, .subscription-history small { color: #62767e; }
+.subscription-history p { margin: 0; }
+.clinic-subscription-info { padding: 12px 16px; color: #547579; font-size: 11px; line-height: 1.7; }
+@media(max-width: 900px) { .subscription-fields, .subscription-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 560px) { .subscription-summary { align-items: flex-start; flex-direction: column; } .subscription-fields, .subscription-modules { grid-template-columns: 1fr; } }
+.plan-catalog { margin: 24px 0; padding: 22px; border: 1px solid #dbe7df; border-radius: 14px; background: #fff; }
+.plan-catalog-heading { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.plan-catalog h2 { font-size: 19px; color: #285b43; margin: 0 0 8px; }
+.plan-catalog p { color: #688078; font-size: 12px; line-height: 1.7; }
+.plan-catalog-heading p { margin: 0; }
+.plan-overview, .plan-editors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.plan-overview article { display: grid; gap: 8px; background: #f3f8f5; padding: 16px; border-radius: 10px; color: #315e4c; }
+.plan-overview span { font-weight: 700; font-size: 18px; }
+.plan-overview small { color: #70857d; font-size: 11px; }
+.plan-editor { min-width: 0; display: grid; align-content: start; gap: 16px; border: 1px solid #dce6df; border-radius: 12px; padding: 16px; }
+.plan-editor h3 { margin: 0; font-size: 16px; color: #315e4c; }
+.plan-editor fieldset { min-width: 0; display: grid; gap: 14px; border: 0; padding: 0; margin: 0; }
+.plan-editor legend { font-size: 11px; font-weight: 700; margin-bottom: 14px; color: #70857d; }
+.plan-editor fieldset > label { display: grid; gap: 8px; font-size: 12px; color: #435e53; }
+.plan-editor input[type=number], .plan-editor select { box-sizing: border-box; width: 100%; border: 1px solid #cbdacf; padding: 10px; border-radius: 8px; font: inherit; color: #284b3c; background: white; }
+.plan-module-list { display: grid; gap: 11px; }
+.plan-module-list label { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #486454; }
+.plan-module-list input { accent-color: #227c60; }
+.plan-editor > button { border: 0; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.clinic-search { display: flex; align-items: end; gap: 12px; margin: 24px 0 16px; }
+.clinic-search label { display: grid; gap: 8px; flex: 1; font-size: 13px; font-weight: 600; color: #3b5e48; }
+.clinic-search input { box-sizing: border-box; width: 100%; border: 1px solid #cbdacf; padding: 13px 15px; border-radius: 10px; font: inherit; background: white; }
+.clinic-search-result { color: #718778; font-size: 12px; }
+@media(max-width: 900px) { .plan-editors { grid-template-columns: 1fr; } }
+@media(max-width: 560px) { .plan-catalog-heading, .clinic-search { flex-direction: column; align-items: stretch; } .plan-overview { grid-template-columns: 1fr; } }

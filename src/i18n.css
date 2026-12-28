@@ -1,0 +1,86 @@
+.language-select {
+  position: relative;
+  min-width: 126px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #dfe9e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #4b7454;
+}
+
+.language-select > span {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.language-select::after {
+  position: absolute;
+  right: 9px;
+  color: #69836e;
+  content: "⌄";
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.language-select select {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 15px 0 0;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  background: transparent;
+  color: #355d3e;
+  font: 600 11px "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+.language-select:focus-within {
+  border-color: #69a87a;
+  box-shadow: 0 0 0 3px #69a87a20;
+}
+
+.language-select-compact {
+  min-width: 106px;
+  height: 34px;
+  padding: 0 8px;
+}
+
+.language-select-compact select {
+  font-size: 10px;
+}
+
+@media (max-width: 540px) {
+  .public-header-actions .language-select {
+    min-width: 94px;
+    height: 32px;
+    padding: 0 7px;
+  }
+
+  .public-header-actions .language-select select {
+    font-size: 9px;
+  }
+
+  .access-header {
+    gap: 8px;
+  }
+
+  .access-header .language-select {
+    min-width: 100px;
+    height: 32px;
+    margin-left: auto;
+  }
+
+  .access-header .access-back {
+    font-size: 11px;
+  }
+
+  .access-header .access-secure {
+    display: none;
+  }
+}

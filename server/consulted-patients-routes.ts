@@ -1,0 +1,13 @@
+import type {Express,RequestHandler} from 'express';
+import pool from './database.js';
+import {listConsultedPatients,consultationReferralOptions,sendConsultationReferral} from './consulted-patients.js';
+import {validClinicalDate} from '../shared/clinical-diagnoses.js';
+export function registerConsultedPatientsRoutes(app:Express,m:{auth:RequestHandler;read:RequestHandler;write:RequestHandler;linked:RequestHandler}){
+ app.get('/api/consultations/completed',m.auth,m.read,m.linked,async(q,r,next)=>{
+  const from=q.query.from==null?null:String(q.query.from),to=q.query.to==null?null:String(q.query.to),serviceId=q.query.serviceId==null?null:Number(q.query.serviceId),query=String(q.query.q??'').trim(),page=Number(q.query.page??1);
+  if((from!==null||to!==null)&&(!validClinicalDate(from)||!validClinicalDate(to)||String(from)>String(to))||serviceId!==null&&(!Number.isSafeInteger(serviceId)||serviceId<1)||query.length>120||!Number.isSafeInteger(page)||page<1||page>10000){r.sendStatus(400);return;}
+  try{const results=await listConsultedPatients(pool,Number(r.locals.auth.clinicId),Number(r.locals.doctorId),{from,to,serviceId,query,page},r.locals.permissions?.examResults?.read===true);r.set('Cache-Control','private, no-store').json({...results,canOrient:r.locals.permissions?.consultation?.update===true});}catch(e){next(e);}
+ });
+ app.get('/api/consultations/:id/service-referrals',m.auth,m.read,m.linked,async(q,r,next)=>{const id=Number(q.params.id);if(!Number.isSafeInteger(id)||id<1){r.sendStatus(400);return;}try{const options=await consultationReferralOptions(pool,Number(r.locals.auth.clinicId),id,Number(r.locals.doctorId));if(!options){r.sendStatus(404);return;}r.set('Cache-Control','private, no-store').json(options);}catch(e){next(e);}});
+ app.post('/api/consultations/:id/service-referrals',m.auth,m.read,m.write,m.linked,async(q,r,next)=>{const id=Number(q.params.id);if(!Number.isSafeInteger(id)||id<1||!q.body||typeof q.body!=='object'||Array.isArray(q.body)){r.sendStatus(400);return;}const c=await pool.getConnection();try{await c.beginTransaction();const result=await sendConsultationReferral(c,Number(r.locals.auth.clinicId),id,Number(r.locals.doctorId),Number(r.locals.auth.sub),q.body);if(result.status!==200&&result.status!==201){await c.rollback();r.status(result.status).json({error:{code:result.code}});return;}await c.commit();r.status(result.status).json(result);}catch(e){await c.rollback();const code=(e as {code?:string}).code;if(code==='ER_DUP_ENTRY'||code==='ER_LOCK_DEADLOCK'){r.status(409).json({error:{code:'referral_retry'}});return;}next(e);}finally{c.release();}});
+}
