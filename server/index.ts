@@ -1,3 +1,4 @@
+import {appointmentDoctors} from "./appointment-directory.js";
 import {databaseConfig} from './database-config.js';
 import {attachProductionWeb} from './production-web.js';
 import {registerConsultedPatientsRoutes} from './consulted-patients-routes.js';
@@ -2186,15 +2187,11 @@ app.get("/api/medecins", requireAuth, requirePermission("appointments", "read"),
     return;
   }
   try {
-    const [rows] = await pool.execute<RowDataPacket[]>(
-      `SELECT m.idmed, m.noms_med, s.libelle_spec
-       FROM medecin m
-       INNER JOIN specialite s ON s.idSpec = m.idspec
-       ORDER BY s.libelle_spec, m.noms_med, m.idmed`,
-    );
+    const rows = await appointmentDoctors(pool,Number(claims.clinicId));
     response.json({
       doctors: rows.map((row) => ({
         id: Number(row.idmed),
+        serviceId: Number(row.serviceId),
         name: String(row.noms_med),
         specialty: String(row.libelle_spec),
       })),
@@ -4261,12 +4258,7 @@ app.post("/api/rendezvous", requireAuth, requirePermission("appointments", "crea
       [clinicId, input.patientId],
     );
     if (!patients.length) throw Object.assign(new Error("patient_not_found"), { statusCode: 404 });
-    const [doctors] = await connection.execute<RowDataPacket[]>(
-      `SELECT m.idmed FROM medecin m
-       INNER JOIN specialite s ON s.idSpec = m.idspec
-       WHERE m.idmed = ? LIMIT 1 FOR UPDATE`,
-      [input.doctorId],
-    );
+    const doctors = await appointmentDoctors(connection,clinicId,input.doctorId);
     if (!doctors.length) throw Object.assign(new Error("doctor_not_found"), { statusCode: 404 });
     await ensurePatientSlotAvailable(connection, clinicId, input);
     const [result] = await connection.execute<ResultSetHeader>(
@@ -4316,7 +4308,7 @@ app.post("/api/rendezvous/:id/reschedule", requireAuth, requirePermission("appoi
     if (input.date < String(todayRows[0].today)) throw Object.assign(new Error("reschedule_date_in_past"), { statusCode: 400 });
     const [patients] = await connection.execute<RowDataPacket[]>("SELECT IdPat FROM patient WHERE clinic_id=? AND IdPat=? LIMIT 1 FOR UPDATE", [clinicId, input.patientId]);
     if (!patients.length) throw Object.assign(new Error("patient_not_found"), { statusCode: 404 });
-    const [doctors] = await connection.execute<RowDataPacket[]>("SELECT m.idmed FROM medecin m INNER JOIN specialite s ON s.idSpec=m.idspec WHERE m.idmed=? LIMIT 1 FOR UPDATE", [input.doctorId]);
+    const doctors = await appointmentDoctors(connection,clinicId,input.doctorId);
     if (!doctors.length) throw Object.assign(new Error("doctor_not_found"), { statusCode: 404 });
     await ensurePatientSlotAvailable(connection, clinicId, input);
     const [created] = await connection.execute<ResultSetHeader>(
@@ -4364,12 +4356,7 @@ app.put("/api/rendezvous/:id", requireAuth, requirePermission("appointments", "u
       [clinicId, input.patientId],
     );
     if (!patients.length) throw Object.assign(new Error("patient_not_found"), { statusCode: 404 });
-    const [doctors] = await connection.execute<RowDataPacket[]>(
-      `SELECT m.idmed FROM medecin m
-       INNER JOIN specialite s ON s.idSpec = m.idspec
-       WHERE m.idmed = ? LIMIT 1 FOR UPDATE`,
-      [input.doctorId],
-    );
+    const doctors = await appointmentDoctors(connection,clinicId,input.doctorId);
     if (!doctors.length) throw Object.assign(new Error("doctor_not_found"), { statusCode: 404 });
     await ensurePatientSlotAvailable(connection, clinicId, input, id);
     await connection.execute<ResultSetHeader>(

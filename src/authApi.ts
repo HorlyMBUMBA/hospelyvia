@@ -250,6 +250,7 @@ export type PatientDossier = {
 export type AppointmentStatus = "scheduled" | "confirmed" | "completed" | "cancelled" | "no_show";
 
 export type AppointmentDoctor = {
+  serviceId?: number;
   id: number;
   name: string;
   specialty: string;
@@ -862,7 +863,7 @@ export async function getHospitalizations(from?: string, to?: string): Promise<H
   });
   const doctors = result.doctors.map((value): HospitalizationDoctor => {
     if (typeof value !== "object" || value === null || !("id" in value) || typeof value.id !== "number" || !("name" in value) || typeof value.name !== "string" || !("specialty" in value) || typeof value.specialty !== "string") throw new AuthApiError("invalid_response");
-    return { id: value.id, name: value.name, specialty: value.specialty };
+    return { id: value.id, name: value.name, specialty: value.specialty, ...("serviceId" in value && Number.isSafeInteger(value.serviceId) && Number(value.serviceId)>0 ? {serviceId:Number(value.serviceId)} : {}) };
   });
   const rooms = result.rooms.map((value): HospitalizationRoom => {
     if (typeof value !== "object" || value === null || !("id" in value) || typeof value.id !== "number" || !("name" in value) || typeof value.name !== "string" || !("capacity" in value) || typeof value.capacity !== "number" || !("occupied" in value) || typeof value.occupied !== "number" || !("free" in value) || typeof value.free !== "number") throw new AuthApiError("invalid_response");

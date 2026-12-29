@@ -1,3 +1,5 @@
+import { publicFeatures, publicFeatureGroups } from "./publicFeatures";
+import {appointmentServiceChoices,appointmentServiceKey} from "../shared/appointment-services";
 import { SuggestionInput } from "./SuggestionInput";
 const PATIENT_CATEGORIES=[["Abonné","Abonnement auprès de l’établissement."],["Assuré","Bénéficie d’une assurance maladie."],["Ayant droit","Couverture d’un affilié principal."],["Conventionné","Convention avec une entreprise ou organisation."],["Exonéré","Dispensé de certains frais médicaux."],["Famille du personnel","Famille d’un agent avec prise en charge spécifique."],["Indigent","Dans l’incapacité de payer ses soins."],["Mutualiste","Affilié à une mutuelle de santé."],["Partenaire","Pris en charge par une organisation partenaire."],["Personnel","Agent bénéficiant de conditions particulières."],["Privé","Paie directement ses soins."],["Subventionné","Soins financés partiellement ou totalement par un organisme."]];
 // Keep SDK fingerprint search available for a later release.
@@ -12,6 +14,7 @@ import "./App.css";
 import "./i18n.css";
 import "./workflow.css";
 import "./design-system.css";
+import "./public-features.css";
 import { intlLocales, languageNames, translate, type Language } from "./i18n";
 import { hasModuleAccess, type AccessAction, type AccessModuleId } from "../shared/permissions.js";
 import { ClinicUsersPage, InvitationAcceptancePage } from "./ClinicUsersPage";
@@ -650,7 +653,7 @@ export default function App() {
         console.error("Impossible de charger les médecins et leurs spécialités.", error);
         if (active) {
           setAppointmentDoctors([]);
-          setAppointmentDoctorNotice("Impossible de charger la liste des médecins et spécialités.");
+          setAppointmentDoctorNotice("Impossible de charger les services de la clinique rattachés à un médecin.");
         }
       })
       .finally(() => {
@@ -737,6 +740,7 @@ export default function App() {
   const [invoiceSection,setInvoiceSection]=useState<"tariffs"|"new"|"list"|"companies">("list");
   const selectedWorkflowModule = workflowSections.flatMap((section) => section.modules).find((module) => module.id === view);
   const mainContentRef = useRef<HTMLElement | null>(null);
+  const appointmentServices = appointmentServiceChoices(appointmentDoctors);
   const selectedAppointmentDoctor = appointmentDoctors.find((doctor) => String(doctor.id) === appointmentForm.doctorId);
   const appointmentReminderText = appointmentReminder ? `Bonjour ${appointmentReminder.patientName}, nous vous rappelons votre rendez-vous à ${clinicName} le ${formatPatientDate(language, appointmentReminder.date)} à ${appointmentReminder.time}.${clinicProfile.phone ? ` Pour toute question ou demande de report, contactez-nous au ${clinicProfile.phone}.` : " Pour toute question ou demande de report, contactez l’accueil de la clinique."}` : "";
   const appointmentPatientSearchTerm = appointmentPatientQuery.replace(/[·#]/g, " ").trim().toLocaleLowerCase(language);
@@ -962,7 +966,7 @@ export default function App() {
     }
     const doctor = appointmentDoctors.find((entry) => entry.id === doctorId);
     if (!doctor) {
-      setAppointmentNotice("Sélectionnez un médecin valide pour ce rendez-vous.");
+      setAppointmentNotice("Sélectionnez un service valide pour ce rendez-vous.");
       return;
     }
     const input: AppointmentInput = {
@@ -1637,7 +1641,7 @@ export default function App() {
             </div>}
           </div></label>
           <div className="form-row"><label>{tr("Date")}<input type="date" required value={appointmentForm.date} onChange={(event) => setAppointmentForm({ ...appointmentForm, date: event.target.value })} /></label><label>{tr("Heure")}<input type="time" required value={appointmentForm.time} onChange={(event) => setAppointmentForm({ ...appointmentForm, time: event.target.value })} /></label></div>
-          <div className="form-row"><label>{tr("Médecin")}<select required value={appointmentForm.doctorId} onChange={(event) => setAppointmentForm({ ...appointmentForm, doctorId: event.target.value })} disabled={loadingAppointmentDoctors || !appointmentDoctors.length}><option value="">{tr(loadingAppointmentDoctors ? "Chargement des médecins…" : "Sélectionner un médecin")}</option>{appointmentDoctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}</select></label><label>{tr("Spécialité")}<input readOnly value={selectedAppointmentDoctor?.specialty ?? ""} /></label></div>
+          <label>{tr("Service / spécialité")}<select required value={selectedAppointmentDoctor?appointmentServiceKey(selectedAppointmentDoctor):""} onChange={event=>{const service=appointmentServices.find(item=>item.key===event.target.value);const doctor=service?.doctors.find(item=>String(item.id)===appointmentForm.doctorId)??service?.doctors[0];setAppointmentForm({...appointmentForm,doctorId:doctor?String(doctor.id):""});}} disabled={loadingAppointmentDoctors || !appointmentServices.length}><option value="">{tr(loadingAppointmentDoctors ? "Chargement des services…" : "Sélectionner un service")}</option>{appointmentServices.map(service=><option key={service.key} value={service.key}>{service.name}</option>)}</select><small>{tr("Le rendez-vous est affecté à un médecin du service sélectionné.")}</small></label>
           <label>{tr("Motif de consultation")}<textarea required rows={3} maxLength={500} value={appointmentForm.reason} onChange={(event) => setAppointmentForm({ ...appointmentForm, reason: event.target.value })} /></label>
           <div className="modal-actions"><button type="button" className="cancel-button" onClick={() => { setAppointmentFormOpen(false); setAppointmentRescheduling(null); }} disabled={appointmentSaving}>{tr("Annuler")}</button><button type="submit" className="primary-button" disabled={appointmentSaving || loadingAppointmentDoctors || !patients.length || !appointmentDoctors.length}>{appointmentSaving ? tr("Enregistrement…") : appointmentRescheduling ? tr("Confirmer le report") : appointmentEditing ? tr("Enregistrer") : tr("Créer le rendez-vous")}<Icon name="arrow" size={16} /></button></div>
         </form></section></div>}
@@ -1661,19 +1665,6 @@ function PatientTable({ patients, language, onSelect, onEdit, onDelete, canEdit,
   );
 }
 
-const publicFeatures = [
-  { icon: "users", title: "Dossiers patients & parcours", text: "Centralisez l’identité, les antécédents et les étapes de prise en charge.", details: "Recherchez les patients par nom ou identifiant, gérez les informations du dossier et consultez une fiche qui regroupe rendez-vous, consultations, prélèvements, examens, prescriptions et séjours hospitaliers.", group: "Parcours patient" },
-  { icon: "calendar", title: "Rendez-vous & absences", text: "Planifiez, filtrez et suivez les rendez-vous par période et par statut.", details: "La file s’ouvre sur les rendez-vous du jour. Consultez les périodes antérieures, distinguez les rendez-vous réalisés et à venir, marquez une absence et proposez une nouvelle date en conservant le lien avec le rendez-vous initial.", group: "Parcours patient" },
-  { icon: "pulse", title: "Accueil & signes vitaux", text: "Saisissez les constantes avant la consultation ou pendant l’hospitalisation.", details: "Enregistrez température, poids, taille, tension et pouls. Les prélèvements peuvent être liés à un rendez-vous ou à une consultation, et les équipes autorisées peuvent suivre les constantes d’un séjour.", group: "Parcours patient" },
-  { icon: "stethoscope", title: "Consultations médicales", text: "Consignez l’examen, le diagnostic, les antécédents et les recommandations.", details: "Le médecin retrouve les patients affectés dans sa file, peut rechercher un patient pour une consultation directe, mettre à jour les antécédents et relier ses décisions aux étapes suivantes du parcours.", group: "Parcours patient" },
-  { icon: "prescription", title: "Prescriptions du médecin", text: "Composez des ordonnances à partir du catalogue de médicaments.", details: "Ajoutez plusieurs médicaments au panier, précisez quantité et mode d’emploi, puis transmettez l’ordonnance à la pharmacie. Les prescriptions peuvent provenir d’une consultation ou d’une hospitalisation.", group: "Soins & diagnostics" },
-  { icon: "lab", title: "Examens & résultats", text: "Reliez les examens au catalogue et suivez chaque résultat séparément.", details: "Le médecin recommande des examens depuis le catalogue et le laboratoire retrouve les demandes groupées par consultation. Chaque examen conserve son statut, sa désignation et son propre résultat interprétable par le médecin.", group: "Soins & diagnostics" },
-  { icon: "pharmacy", title: "Pharmacie & délivrance", text: "Suivez les médicaments prescrits, leur disponibilité et leur délivrance.", details: "Filtrez les patients et les ordonnances, délivrez les produits ligne par ligne ou en lot, enregistrez les substitutions et conservez la traçabilité des médicaments non servis.", group: "Services de la clinique" },
-  { icon: "bed", title: "Hospitalisation & chambres", text: "Gérez les admissions, les chambres, les soins du séjour et les sorties.", details: "Consultez séparément les séjours en cours et terminés, gérez les chambres et enregistrez prescription, signes vitaux, traitement, recommandation médicale et informations de sortie.", group: "Services de la clinique" },
-  { icon: "maternity", title: "Suivi de maternité", text: "Enregistrez les épisodes de maternité et leurs visites de suivi.", details: "Centralisez les données de l’épisode, les dates de suivi, les visites et les informations de clôture dans le dossier du patient.", group: "Services de la clinique" },
-  { icon: "invoice", title: "Facturation & paiements", text: "Consultez les factures et suivez leur état de règlement.", details: "Retrouvez les factures et leurs lignes, enregistrez les règlements et distinguez les montants payés et ceux restant à régler.", group: "Services de la clinique" },
-  { icon: "file", title: "Rapports & états", text: "Préparez des états lisibles à partir des parcours et des actes réalisés.", details: "Filtrez les rapports selon les critères disponibles, regroupez les résultats par affiliation, catégorie ou famille et obtenez une présentation prête à imprimer.", group: "Services de la clinique" },
-];
 
 function getPublicFeatureSlug(title: string): string {
   return title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -1711,7 +1702,7 @@ function WorkflowModulePage({ language, module, onBack }: { language: Language; 
 
 function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, onDemo, workspaceActive = false, onReturnToWorkspace }: { language: Language; onLanguageChange: (language: Language) => void; onOpenAuth: (mode: AccessMode) => void; onOpenSuperAdmin: () => void; onDemo: () => void; workspaceActive?: boolean; onReturnToWorkspace?: () => void }) {
   const tr = (source: string) => translate(language, source);
-  const groups = ["Parcours patient", "Soins & diagnostics", "Services de la clinique"];
+  const groups = publicFeatureGroups;
   const [featureSlug, setFeatureSlug] = useState(() => {
     const match = /^#fonctionnalite\/([a-z0-9-]+)$/.exec(window.location.hash);
     return match?.[1] ?? null;
@@ -1724,7 +1715,10 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
     function syncFeatureRoute() {
       const match = /^#fonctionnalite\/([a-z0-9-]+)$/.exec(window.location.hash);
       setFeatureSlug(match?.[1] ?? null);
-      window.scrollTo({ top: 0 });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (match) window.scrollTo({ top: 0 });
+        else document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+      }));
     }
     window.addEventListener("hashchange", syncFeatureRoute);
     return () => window.removeEventListener("hashchange", syncFeatureRoute);
@@ -1735,7 +1729,7 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
     const hash = slug ? `#fonctionnalite/${slug}` : "#fonctionnalites";
     window.history.pushState(null, "", hash);
     setFeatureSlug(slug);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
   }
 
   function backFromFeature() {
@@ -1779,6 +1773,10 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
           <h1>{tr(selectedFeature.title)}</h1>
           <p className="feature-detail-intro">{tr(selectedFeature.text)}</p>
           <div className="feature-detail-copy"><h2>{tr("Comment cette fonctionnalité vous accompagne")}</h2><p>{tr(selectedFeature.details)}</p></div>
+          <p className="feature-audience"><strong>{tr("Pour qui ?")}</strong> {tr(selectedFeature.audience)}</p>
+          <section className="feature-workflow" aria-labelledby="feature-workflow-title"><h2 id="feature-workflow-title">{tr("Le parcours, étape par étape")}</h2><ol>{selectedFeature.workflow.map((step,index)=><li key={step}><span aria-hidden="true">{String(index+1).padStart(2,"0")}</span><p>{tr(step)}</p></li>)}</ol></section>
+          <div className="feature-outcome"><strong>{tr("À l’arrivée")}</strong><p>{tr(selectedFeature.outcome)}</p></div>
+          <p className="feature-availability">{tr("Les modules et actions disponibles dépendent de l’offre de la clinique et des droits de votre compte.")}</p>
           <button className="public-cta" onClick={() => onOpenAuth("register")}>{tr("Créer mon espace")} <Icon name="arrow" size={16} /></button>
         </section>
       </main> : <main>
@@ -1813,13 +1811,15 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
 
         <section className="public-features-section" id="fonctionnalites">
           <div className="public-section-heading"><span className="public-section-kicker">{tr("UNE CLINIQUE, TOUT UN PARCOURS")}</span><h2>{tr("Toutes les fonctionnalités")}<br />{tr("pour mieux prendre soin.")}</h2><p>{tr("Une plateforme pensée pour relier les équipes, les services et les étapes de prise en charge.")}</p></div>
+          <p className="feature-directory-intro">{tr("Explorez chaque module pour découvrir les utilisateurs concernés, les étapes du parcours et le résultat obtenu. Les accès dépendent de votre offre et des droits attribués.")}</p>
+          <nav className="feature-group-nav" aria-label={tr("Explorer les fonctionnalités")}>{groups.map((group,index)=><a href={`#modules-${index}`} key={group}>{tr(group)}</a>)}</nav>
           {groups.map((group, groupIndex) => (
-            <div className="feature-group" key={group}>
+            <div className="feature-group" id={`modules-${groupIndex}`} key={group}>
               <div className="feature-group-heading"><span className="group-index">0{groupIndex + 1}</span><h3>{tr(group)}</h3><span className="group-line" /><span className="group-count">{publicFeatures.filter((feature) => feature.group === group).length} {tr("fonctionnalités")}</span></div>
               <div className="public-feature-grid">{publicFeatures.filter((feature) => feature.group === group).map((feature) => (
                 <article className="public-feature-card" key={feature.title}>
                   <button className="feature-card-toggle" onClick={() => openFeature(feature)}>
-                    <span className="public-feature-icon"><Icon name={feature.icon} size={21} /></span><h4>{tr(feature.title)}</h4><p>{tr(feature.text)}</p><span className="feature-card-arrow"><Icon name="arrow" size={15} /></span>
+                    <span className="public-feature-icon"><Icon name={feature.icon} size={21} /></span><h4>{tr(feature.title)}</h4><p>{tr(feature.text)}</p><span className="feature-workflow-link">{tr("Voir le parcours")} <Icon name="arrow" size={14} /></span><span className="feature-card-arrow"><Icon name="arrow" size={15} /></span>
                   </button>
                 </article>
               ))}</div>
@@ -1839,7 +1839,7 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
         <section className="public-final-cta"><div className="final-cta-mark"><Icon name="medical" size={26} /></div><div><span>{tr("PRÊT À SIMPLIFIER LA GESTION DE VOTRE CLINIQUE ?")}</span><h2>{tr("Votre équipe mérite un espace plus clair.")}</h2><p>{tr("Découvrez comment Hospelyvia peut réunir vos services et votre parcours de soins.")}</p></div><div className="final-cta-actions"><button className="public-cta public-cta-white" onClick={() => onOpenAuth("register")}>{tr("Créer un compte")} <Icon name="arrow" size={16} /></button><button className="public-demo-light" onClick={onDemo}>{tr("Voir la démo")}</button></div></section>
       </main>}
 
-      <footer className="public-footer"><a className="public-brand footer-public-brand" href="#accueil"><span className="public-brand-mark"><Icon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a><span>© {CURRENT_YEAR} {tr("Hospelyvia — Gestion médicale simplifiée")}</span><nav><a href="#fonctionnalites">{tr("Fonctionnalités")}</a><a href="#offres">{tr("Nos offres")}</a><a href="#securite">{tr("Confidentialité")}</a><button onClick={() => onOpenAuth("login")}>{tr("Connexion")}</button><button onClick={onOpenSuperAdmin}>{tr("Administration")}</button></nav></footer>
+      <footer className="public-footer"><a className="public-brand footer-public-brand" href="#accueil"><span className="public-brand-mark"><Icon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a><span>© {CURRENT_YEAR} {tr("Hospelyvia — Gestion médicale simplifiée")} · {tr("Développé par")} Homni Services</span><nav><a href="#fonctionnalites">{tr("Fonctionnalités")}</a><a href="#offres">{tr("Nos offres")}</a><a href="#securite">{tr("Confidentialité")}</a><button onClick={() => onOpenAuth("login")}>{tr("Connexion")}</button><button onClick={onOpenSuperAdmin}>{tr("Administration")}</button></nav></footer>
     </div>
   );
 }

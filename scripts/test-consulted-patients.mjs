@@ -29,6 +29,24 @@ try{
  const [[origin]]=await pool.query('SELECT idmed,Diagnostic FROM consultation WHERE IDCons=1');assert.equal(origin.idmed,1);assert.equal(origin.Diagnostic,'Diagnostic A');const [[appointment]]=await pool.execute('SELECT * FROM rendezvous WHERE IDRDV=?',[saved.appointmentId]);assert.equal(appointment.idmed,2);assert.equal(appointment.IdPat,1);assert.equal(appointment.StatutRDV,'scheduled');assert.equal(appointment.DateRealisee,null);
  const [[available]]=await pool.execute('SELECT COUNT(*) AS n FROM rendezvous r WHERE r.IDRDV=? AND NOT EXISTS(SELECT 1 FROM consultation co WHERE co.clinic_id=r.clinic_id AND co.IDRDV=r.IDRDV)',[saved.appointmentId]);assert.equal(available.n,1);
  await initializeConsultationReferrals(pool);assert.equal((await (await request(url)).json()).history.length,2);
+
+ // Service choices come from the specialty directory, even without an active doctor.
+ await pool.query("INSERT INTO specialite VALUES(60,1,'Service sans affectation'),(70,NULL,'Spécialité partagée')");
+ const specialties=await (await request(url)).json();assert.deepEqual(specialties.services.map(s=>s.id).sort((a,b)=>a-b),[20,40,50,60,70]);
+ const noDoctor={serviceId:60,date,time:'11:00',reason:'Orientation vers spécialité',requestKey:'orientation-service-empty-0001'};
+ const unstaffed=await request('/api/consultations/6/service-referrals',noDoctor);assert.equal(unstaffed.status,400);assert.equal((await unstaffed.json()).error.code,'referral_service_unstaffed');
+ assert.equal((await request('/api/consultations/6/service-referrals',{...noDoctor,serviceId:30})).status,400);
+ await pool.query("INSERT INTO medecin VALUES(7,20,'Médecin disponible du service B')");await pool.query("INSERT INTO users VALUES(7,1,7,'active')");
+ await pool.execute("INSERT INTO rendezvous(clinic_id,DateRDV,HeureRDV,IdPat,idmed,motifRDV,StatutRDV) VALUES(1,?,'11:00',2,2,'Créneau occupé','scheduled')",[date]);
+ const automatic={...noDoctor,serviceId:20,requestKey:'orientation-service-auto-0001'};
+ const autoResponse=await request('/api/consultations/6/service-referrals',automatic);assert.equal(autoResponse.status,201,await autoResponse.clone().text());const auto=await autoResponse.json();
+ const [[autoAppointment]]=await pool.execute('SELECT idmed,IdPat FROM rendezvous WHERE IDRDV=?',[auto.appointmentId]);assert.equal(autoAppointment.idmed,7);assert.equal(autoAppointment.IdPat,1);
+ assert.equal((await request('/api/consultations/6/service-referrals',automatic)).status,200);
+ const {doctorAssignmentSql}=await import('../dist-server/server/doctor-service-access.js');
+ const [teamQueue]=await pool.execute('SELECT r.IDRDV FROM rendezvous r WHERE r.clinic_id=? AND r.IDRDV=? AND '+doctorAssignmentSql('r.idmed','r.clinic_id'),[1,auto.appointmentId,2,2]);assert.equal(teamQueue.length,1);
+ const [otherQueue]=await pool.execute('SELECT r.IDRDV FROM rendezvous r WHERE r.clinic_id=? AND r.IDRDV=? AND '+doctorAssignmentSql('r.idmed','r.clinic_id'),[1,auto.appointmentId,5,5]);assert.equal(otherQueue.length,0);
+ const concurrentService={...automatic,serviceId:40,time:'12:00',requestKey:'orientation-service-parallel-0001'};
+ const parallelAuto=await Promise.all([request('/api/consultations/5/service-referrals',concurrentService),request('/api/consultations/5/service-referrals',concurrentService)]);assert.deepEqual(parallelAuto.map(r=>r.status).sort(),[200,201]);
  for(let i=0;i<30;i++)await pool.execute("INSERT INTO consultation VALUES(?,1,NULL,1,1,'2026-12-01','08:00','Page suivante','Suivi')",[100+i]);const pageOne=await listConsultedPatients(pool,1,1,filters,true),pageTwo=await listConsultedPatients(pool,1,1,{...filters,page:2},true);assert.equal(pageOne.rows.length,25);assert.equal(pageOne.hasNext,true);assert.equal(pageTwo.hasNext,false);assert.equal(new Set([...pageOne.rows,...pageTwo.rows].map(r=>r.id)).size,35);
  console.log('Patients consultés : tri décroissant, consultations directes, pagination, résultats disponibles, services autorisés, orientations idempotentes/concurrentes, créneaux occupés et conservation de la consultation source vérifiés.');
  }finally{await new Promise(resolve=>server.close(resolve));}
