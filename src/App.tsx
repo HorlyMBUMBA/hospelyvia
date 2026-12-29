@@ -1,3 +1,4 @@
+import { featurePath, readPublicFeatureSlug, updatePublicMetadata } from "./publicSeo";
 import { publicFeatures, publicFeatureGroups } from "./publicFeatures";
 import {appointmentServiceChoices,appointmentServiceKey} from "../shared/appointment-services";
 import { SuggestionInput } from "./SuggestionInput";
@@ -1700,33 +1701,34 @@ function WorkflowModulePage({ language, module, onBack }: { language: Language; 
   );
 }
 
-function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, onDemo, workspaceActive = false, onReturnToWorkspace }: { language: Language; onLanguageChange: (language: Language) => void; onOpenAuth: (mode: AccessMode) => void; onOpenSuperAdmin: () => void; onDemo: () => void; workspaceActive?: boolean; onReturnToWorkspace?: () => void }) {
+export function PublicHome({ initialFeatureSlug, language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, onDemo, workspaceActive = false, onReturnToWorkspace }: { initialFeatureSlug?: string | null; language: Language; onLanguageChange: (language: Language) => void; onOpenAuth: (mode: AccessMode) => void; onOpenSuperAdmin: () => void; onDemo: () => void; workspaceActive?: boolean; onReturnToWorkspace?: () => void }) {
   const tr = (source: string) => translate(language, source);
   const groups = publicFeatureGroups;
   const [featureSlug, setFeatureSlug] = useState(() => {
-    const match = /^#fonctionnalite\/([a-z0-9-]+)$/.exec(window.location.hash);
-    return match?.[1] ?? null;
+    return initialFeatureSlug ?? (typeof window === "undefined" ? null : readPublicFeatureSlug());
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const featureOrigin = useRef<{ hash: string; scrollY: number } | null>(null);
   const selectedFeature = publicFeatures.find((feature) => getPublicFeatureSlug(feature.title) === featureSlug);
+  useEffect(() => { updatePublicMetadata(selectedFeature); }, [selectedFeature]);
 
   useEffect(() => {
     function syncFeatureRoute() {
-      const match = /^#fonctionnalite\/([a-z0-9-]+)$/.exec(window.location.hash);
-      setFeatureSlug(match?.[1] ?? null);
+      const slug = readPublicFeatureSlug();
+      setFeatureSlug(slug);
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (match) window.scrollTo({ top: 0 });
+        if (slug) window.scrollTo({ top: 0 });
         else document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
       }));
     }
     window.addEventListener("hashchange", syncFeatureRoute);
-    return () => window.removeEventListener("hashchange", syncFeatureRoute);
+    window.addEventListener("popstate", syncFeatureRoute);
+    return () => {window.removeEventListener("hashchange", syncFeatureRoute);window.removeEventListener("popstate", syncFeatureRoute);};
   }, []);
 
   function navigateFeatureRoute(slug: string | null) {
-    if (slug) featureOrigin.current = { hash: window.location.hash || "#fonctionnalites", scrollY: window.scrollY };
-    const hash = slug ? `#fonctionnalite/${slug}` : "#fonctionnalites";
+    if (slug) featureOrigin.current = { hash: "/" + (window.location.hash || "#fonctionnalites"), scrollY: window.scrollY };
+    const hash = slug ? featurePath(slug) : "/#fonctionnalites";
     window.history.pushState(null, "", hash);
     setFeatureSlug(slug);
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -1734,22 +1736,22 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
 
   function backFromFeature() {
     const origin = featureOrigin.current;
-    const hash = origin?.hash ?? "#fonctionnalites";
+    const hash = origin?.hash ?? "/#fonctionnalites";
     window.history.pushState(null, "", hash);
     setFeatureSlug(null);
-    requestAnimationFrame(() => window.scrollTo({ top: origin?.scrollY ?? 0, behavior: "smooth" }));
+    requestAnimationFrame(() => { if(origin) window.scrollTo({ top: origin.scrollY, behavior: "smooth" }); else document.getElementById("fonctionnalites")?.scrollIntoView({block:"start"}); });
   }
 
   function navigatePublicSection(section: "accueil" | "fonctionnalites" | "parcours" | "securite" | "offres") {
     setMenuOpen(false);
     if (featureSlug) {
-      window.history.pushState(null, "", `#${section}`);
+      window.history.pushState(null, "", `/#${section}`);
       setFeatureSlug(null);
       requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" })));
       return;
     }
     document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (window.location.hash !== `#${section}`) window.history.replaceState(null, "", `#${section}`);
+    if (window.location.hash !== `#${section}`) window.history.replaceState(null, "", `/#${section}`);
   }
 
   function openFeature(feature: (typeof publicFeatures)[number]) {
@@ -1759,9 +1761,9 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
   return (
     <div className="public-site">
       <header className="public-header">
-        <a className="public-brand" href="#accueil" aria-label={`Hospelyvia, ${tr("Accueil")}`}><span className="public-brand-mark"><Icon name="medical" size={23} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a>
+        <a className="public-brand" href="/#accueil" aria-label={`Hospelyvia, ${tr("Accueil")}`}><span className="public-brand-mark"><Icon name="medical" size={23} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a>
         <button className="public-menu-toggle" aria-expanded={menuOpen} aria-label={tr("Ouvrir le menu")} onClick={() => setMenuOpen((open) => !open)}><span/><span/><span/></button>
-        <nav className={`public-nav${menuOpen ? " public-nav-open" : ""}`} aria-label={tr("Navigation du site")}><a href="#accueil" onClick={(event) => { event.preventDefault(); navigatePublicSection("accueil"); }}>{tr("Accueil")}</a><a href="#fonctionnalites" onClick={(event) => { event.preventDefault(); navigatePublicSection("fonctionnalites"); }}>{tr("Fonctionnalités")}</a><a href="#parcours" onClick={(event) => { event.preventDefault(); navigatePublicSection("parcours"); }}>{tr("Votre clinique")}</a><a href="#offres" onClick={(event) => { event.preventDefault(); navigatePublicSection("offres"); }}>{tr("Nos offres")}</a><a href="#securite" onClick={(event) => { event.preventDefault(); navigatePublicSection("securite"); }}>{tr("Sécurité")}</a></nav>
+        <nav className={`public-nav${menuOpen ? " public-nav-open" : ""}`} aria-label={tr("Navigation du site")}><a href="/#accueil" onClick={(event) => { event.preventDefault(); navigatePublicSection("accueil"); }}>{tr("Accueil")}</a><a href="/#fonctionnalites" onClick={(event) => { event.preventDefault(); navigatePublicSection("fonctionnalites"); }}>{tr("Fonctionnalités")}</a><a href="/#parcours" onClick={(event) => { event.preventDefault(); navigatePublicSection("parcours"); }}>{tr("Votre clinique")}</a><a href="/#offres" onClick={(event) => { event.preventDefault(); navigatePublicSection("offres"); }}>{tr("Nos offres")}</a><a href="/#securite" onClick={(event) => { event.preventDefault(); navigatePublicSection("securite"); }}>{tr("Sécurité")}</a></nav>
         <div className="public-header-actions"><LanguageSelect language={language} onChange={onLanguageChange} />{workspaceActive && <button className="public-login-link" onClick={onReturnToWorkspace}>{tr("Retour à l’espace de travail")}</button>}<button className="public-login-link" onClick={() => onOpenAuth("login")}>{tr("Se connecter")}</button><button className="public-cta public-cta-small" onClick={() => onOpenAuth("register")}>{tr("Créer un compte")} <Icon name="arrow" size={15} /></button></div>
       </header>
 
@@ -1818,9 +1820,9 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
               <div className="feature-group-heading"><span className="group-index">0{groupIndex + 1}</span><h3>{tr(group)}</h3><span className="group-line" /><span className="group-count">{publicFeatures.filter((feature) => feature.group === group).length} {tr("fonctionnalités")}</span></div>
               <div className="public-feature-grid">{publicFeatures.filter((feature) => feature.group === group).map((feature) => (
                 <article className="public-feature-card" key={feature.title}>
-                  <button className="feature-card-toggle" onClick={() => openFeature(feature)}>
+                  <a className="feature-card-toggle" href={featurePath(getPublicFeatureSlug(feature.title))} onClick={(event) => { if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openFeature(feature);} }}>
                     <span className="public-feature-icon"><Icon name={feature.icon} size={21} /></span><h4>{tr(feature.title)}</h4><p>{tr(feature.text)}</p><span className="feature-workflow-link">{tr("Voir le parcours")} <Icon name="arrow" size={14} /></span><span className="feature-card-arrow"><Icon name="arrow" size={15} /></span>
-                  </button>
+                  </a>
                 </article>
               ))}</div>
             </div>
@@ -1839,7 +1841,7 @@ function PublicHome({ language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, 
         <section className="public-final-cta"><div className="final-cta-mark"><Icon name="medical" size={26} /></div><div><span>{tr("PRÊT À SIMPLIFIER LA GESTION DE VOTRE CLINIQUE ?")}</span><h2>{tr("Votre équipe mérite un espace plus clair.")}</h2><p>{tr("Découvrez comment Hospelyvia peut réunir vos services et votre parcours de soins.")}</p></div><div className="final-cta-actions"><button className="public-cta public-cta-white" onClick={() => onOpenAuth("register")}>{tr("Créer un compte")} <Icon name="arrow" size={16} /></button><button className="public-demo-light" onClick={onDemo}>{tr("Voir la démo")}</button></div></section>
       </main>}
 
-      <footer className="public-footer"><a className="public-brand footer-public-brand" href="#accueil"><span className="public-brand-mark"><Icon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a><span>© {CURRENT_YEAR} {tr("Hospelyvia — Gestion médicale simplifiée")} · {tr("Développé par")} <strong className="footer-developer">Homni Services</strong></span><nav><a href="#fonctionnalites">{tr("Fonctionnalités")}</a><a href="#offres">{tr("Nos offres")}</a><a href="#securite">{tr("Confidentialité")}</a><button onClick={() => onOpenAuth("login")}>{tr("Connexion")}</button><button onClick={onOpenSuperAdmin}>{tr("Administration")}</button></nav></footer>
+      <footer className="public-footer"><a className="public-brand footer-public-brand" href="/#accueil"><span className="public-brand-mark"><Icon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a><span>© {CURRENT_YEAR} {tr("Hospelyvia — Gestion médicale simplifiée")} · {tr("Développé par")} <strong className="footer-developer">Homni Services</strong></span><nav><a href="/#fonctionnalites">{tr("Fonctionnalités")}</a><a href="/#offres">{tr("Nos offres")}</a><a href="/#securite">{tr("Confidentialité")}</a><button onClick={() => onOpenAuth("login")}>{tr("Connexion")}</button><button onClick={onOpenSuperAdmin}>{tr("Administration")}</button></nav></footer>
     </div>
   );
 }

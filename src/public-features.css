@@ -49,3 +49,4 @@
  .public-site .public-footer nav a,.public-site .public-footer nav button{font-size:9.36px}
 }
 .public-site .public-footer .footer-developer{color:#9a3412;font-weight:900;display:inline-block;padding:2px 7px;border-radius:5px;background:#fff0e5}
+.public-site a.feature-card-toggle{color:inherit;text-decoration:none;box-sizing:border-box}
