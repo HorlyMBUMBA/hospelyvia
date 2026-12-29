@@ -88,5 +88,5 @@ function ReportDataTable({ section, rows }: { section: string; rows: Array<Recor
   const columns = reportColumns[section] ?? [];
   const activeColumns = columns.filter((column) => rows.some((row) => row[column.key] !== null && row[column.key] !== undefined && row[column.key] !== ""));
   if (!activeColumns.length) return <p className="report-empty">Aucune donnée enregistrée.</p>;
-  return <div className="report-data-scroll"><table className="report-data-table"><thead><tr>{activeColumns.map((column) => <th key={column.key}>{column.title}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{activeColumns.map((column) => <td key={column.key}>{row[column.key] === null || row[column.key] === undefined || row[column.key] === "" ? "—" : displayValue(column.key, row[column.key])}</td>)}</tr>)}</tbody></table></div>;
+  return <div className="report-data-scroll"><table className="report-data-table" data-mobile-cards="true"><thead><tr>{activeColumns.map((column) => <th key={column.key}>{column.title}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{activeColumns.map((column) => <td key={column.key} data-label={column.title}>{row[column.key] === null || row[column.key] === undefined || row[column.key] === "" ? "—" : displayValue(column.key, row[column.key])}</td>)}</tr>)}</tbody></table></div>;
 }

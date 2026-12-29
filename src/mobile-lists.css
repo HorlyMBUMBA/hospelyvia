@@ -1,0 +1,71 @@
+/* Keep the original tables, controls and print layouts; reflow only on small screens. */
+@media screen and (max-width:767px){
+  table[data-mobile-cards]{display:block!important;width:100%!important;min-width:0!important;max-width:100%;table-layout:auto!important;border:0!important;background:transparent!important}
+  table[data-mobile-cards] colgroup{display:none}
+  table[data-mobile-cards] thead{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  table[data-mobile-cards] tbody{display:grid!important;width:100%;gap:14px}
+  table[data-mobile-cards] tbody>tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important;width:100%!important;min-width:0;box-sizing:border-box;margin:0!important;padding:16px!important;border:1px solid #dce6df!important;border-radius:14px;background:#fff;box-shadow:0 3px 10px #203b2b08}
+  table[data-mobile-cards] tbody>tr>td{display:block!important;min-width:0;width:auto!important;height:auto!important;padding:0!important;border:0!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;font-size:14px!important;line-height:1.5;text-align:left!important;vertical-align:top}
+  table[data-mobile-cards] td[data-label]::before{display:block;content:attr(data-label);margin-bottom:5px;color:#5b7363;font-size:12px;font-weight:650;line-height:1.4}
+  table[data-mobile-cards] tbody>tr>td:first-child,
+  table[data-mobile-cards] td:is([data-label="Patient"],[data-label="Consultation"],[data-label="Motif de consultation"],[data-label="Médicament"],[data-label="Facture / patient"],[data-label="Libellé"],[data-label="Actions"],[data-label="Détail"]){grid-column:1/-1}
+  table[data-mobile-cards] td:last-child{grid-column:1/-1;padding-top:12px!important;border-top:1px solid #edf1ee!important}
+  table[data-mobile-cards] :is(strong,small,p,span){max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
+  table[data-mobile-cards] small{font-size:12px!important;line-height:1.5}
+  table[data-mobile-cards] :is(button,a){min-height:44px!important;box-sizing:border-box;white-space:normal!important;line-height:1.4}
+  table[data-mobile-cards] :is(.patient-cell,.row-actions,.consulted-actions){min-width:0;width:100%;max-width:100%}
+  table[data-mobile-cards] .patient-cell{text-align:left;align-items:flex-start;gap:10px}
+  table[data-mobile-cards] .patient-cell>span:last-child{min-width:0}
+  table[data-mobile-cards] .patient-cell strong{font-size:16px!important}
+  table[data-mobile-cards] .row-actions{display:flex;justify-content:flex-end;gap:10px}
+  table[data-mobile-cards] .row-actions button{min-width:44px}
+  table[data-mobile-cards] .consulted-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .consulted-summary{display:block;max-width:none;overflow:visible;-webkit-line-clamp:unset;font-size:14px}
+  .consulted-patients>header,.consulted-toolbar,.consulted-toolbar form{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .consulted-toolbar :is(form,label,input,select){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+  .consulted-patients>footer{flex-wrap:wrap;gap:10px}
+  :is(.consulted-table,.report-data-scroll,.company-table-scroll,.pharmacy-report .table-scroll){min-width:0;max-width:100%}
+  .patients-panel-heading,.patients-filter-bar{flex-wrap:wrap;gap:12px}
+  .patients-panel-heading .table-search{width:100%;min-width:0;box-sizing:border-box}
+  .patients-panel-heading .table-search input{min-width:0;width:100%;font-size:16px}
+  :is(.table-footer,.table-pagination){flex-wrap:wrap;gap:10px;white-space:normal}
+
+  /* Patient lists remain vertical and bounded, so details do not disappear behind a long queue. */
+  .invoice-payment-module .billing-patient-buttons{display:grid!important;grid-template-columns:minmax(0,1fr);overflow-x:hidden;overflow-y:auto;max-height:280px;max-height:35dvh;overscroll-behavior:contain;gap:8px}
+  .invoice-payment-module .billing-patient-option{flex:auto;min-width:0;width:100%;padding:13px}
+  .invoice-payment-module .billing-ledger-scroll{overflow:visible;border:0}
+  .invoice-payment-module .billing-ledger,.invoice-payment-module .billing-ledger tbody{display:block;width:100%;min-width:0}
+  .invoice-payment-module .billing-ledger thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .invoice-payment-module .billing-ledger tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;border:1px solid #dce6df;border-radius:12px;margin-bottom:12px;background:#fafcfb}
+  .invoice-payment-module .billing-ledger td{display:block;min-width:0;padding:0;border:0;white-space:normal}
+  .invoice-payment-module .billing-ledger td::before{display:block;content:attr(data-label);margin-bottom:5px;color:#5b7363;font-weight:650}
+  .invoice-payment-module .billing-ledger td:nth-child(-n+2),.invoice-payment-module .billing-ledger td:last-child{grid-column:1/-1}
+  .invoice-payment-module .billing-ledger td:last-child{border-top:1px solid #e0e9e3;padding-top:12px}
+  :is(.billing-patient-option-content,.billing-patient-option-content strong,.pharmacy-patient-main,.pharmacy-order-copy){min-width:0;white-space:normal!important;overflow-wrap:anywhere}
+  :is(.billing-patient-option-content,.pharmacy-patient-main,.pharmacy-order-copy) strong{font-size:15px!important;line-height:1.5}
+  :is(.billing-patient-option-content,.pharmacy-patient-main,.pharmacy-order-copy) small{font-size:12px!important;line-height:1.5}
+  .invoice-payment-module .billing-ledger :is(td,strong){overflow-wrap:anywhere;white-space:normal}
+  .invoice-payment-module .billing-ledger td::before{font-size:12px!important}
+  .invoice-payment-module .billing-detail-group{display:block!important;background:#edf5ef!important}
+  .invoice-payment-module .billing-detail-group th{display:block;width:100%;padding:0 0 10px;white-space:normal;overflow-wrap:anywhere}
+  :is(.billing-card-totals,.billing-payment-form,.billing-invoice-tools,.billing-selected-patient){min-width:0;max-width:100%;box-sizing:border-box}
+  :is(.billing-card-totals strong,.billing-card-totals span){overflow-wrap:anywhere;white-space:normal}
+
+  .pharmacy-patient-workspace{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .pharmacy-patient-list{order:0!important;min-width:0;max-width:100%;max-height:40dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
+  .pharmacy-medication-panel{order:1!important;min-width:0;max-width:100%;box-sizing:border-box}
+  .pharmacy-patient-list>div{max-width:100%}
+  .pharmacy-patient-row{min-height:64px;padding:12px;box-sizing:border-box}
+  .pharmacy-medication-row{display:block;min-width:0;padding:13px}
+  .pharmacy-medication-main{min-height:56px;max-width:100%;box-sizing:border-box}
+  .pharmacy-line-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 0 0!important}
+  .pharmacy-line-actions button{min-height:44px;padding:10px;font-size:13px;white-space:normal}
+  .pharmacy-action-form-inline{margin:12px 0 0!important;padding:12px!important;min-width:0;box-sizing:border-box}
+  :is(.pharmacy-patient-filters,.pharmacy-report-filters){gap:12px;min-width:0}
+  :is(.pharmacy-patient-search,.pharmacy-filter-field){min-width:0!important;max-width:100%;box-sizing:border-box}
+  :is(.pharmacy-filter-status,.pharmacy-clear-filters,.pharmacy-deliver-all){min-height:44px;font-size:13px;white-space:normal}
+  :is(.pharmacy-patient-filters,.billing-filter-panel,.consulted-toolbar) :is(input,select){min-height:44px;font-size:16px!important;box-sizing:border-box;max-width:100%}
+  .pharmacy-stock-movement-summary table tfoot,.pharmacy-report-order table tfoot{display:block;padding:12px;background:#edf5ef;border-radius:12px;margin-top:10px}
+  .pharmacy-report-order table tfoot tr{display:flex;flex-wrap:wrap;gap:10px}
+  .pharmacy-report-order table tfoot :is(td,th){white-space:normal;font-size:13px}
+}
