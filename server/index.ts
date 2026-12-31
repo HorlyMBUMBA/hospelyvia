@@ -1,3 +1,4 @@
+import {initializeRegistrations,registerRegistrationRoutes} from "./registrations.js";
 import {appointmentDoctors} from "./appointment-directory.js";
 import {databaseConfig} from './database-config.js';
 import {attachProductionWeb} from './production-web.js';
@@ -772,66 +773,7 @@ app.get("/api/notifications/tasks", requireAuth, async (_request, response, next
   }
 });
 
-app.post("/api/auth/register", authRateLimit, async (request, response, next) => {
-  const body: unknown = request.body;
-  if (!isRecord(body)) {
-    response.status(400).json({ error: { code: "invalid_input" } });
-    return;
-  }
-
-  const clinicName = stringField(body.clinicName, 160);
-  const adminName = stringField(body.adminName, 140);
-  const emailValue = stringField(body.email, 254);
-  const password = typeof body.password === "string" ? body.password : "";
-  const consent = body.setupContactConsent === true;
-  const email = emailValue?.toLocaleLowerCase("en-US") ?? "";
-
-  if (
-    !clinicName ||
-    !adminName ||
-    !emailValue ||
-    !isValidEmail(email) ||
-    Buffer.byteLength(password, "utf8") < 8 ||
-    Buffer.byteLength(password, "utf8") > 72 ||
-    (body.setupContactConsent !== undefined && typeof body.setupContactConsent !== "boolean")
-  ) {
-    response.status(400).json({ error: { code: "invalid_input" } });
-    return;
-  }
-
-  const connection = await pool.getConnection();
-  let transactionStarted = false;
-  try {
-    const passwordHash = await bcrypt.hash(password, 12);
-    await connection.beginTransaction();
-    transactionStarted = true;
-    const [clinicResult] = await connection.execute<ResultSetHeader>(
-      "INSERT INTO clinics (name, setup_contact_consent, status) VALUES (?, ?, 'pending')",
-      [clinicName, consent],
-    );
-    await connection.execute<ResultSetHeader>(
-      "INSERT INTO users (clinic_id, name, email, password_hash) VALUES (?, ?, ?, ?)",
-      [clinicResult.insertId, adminName, email, passwordHash],
-    );
-    await connection.execute<ResultSetHeader>(
-      "INSERT IGNORE INTO entite (clinic_id, nom_entite) VALUES (?, 'Privé')",
-      [clinicResult.insertId],
-    );
-    await connection.commit();
-    response.status(201).json({
-      status: "pending",
-    });
-  } catch (error) {
-    if (transactionStarted) await connection.rollback();
-    if (isRecord(error) && error.code === "ER_DUP_ENTRY") {
-      response.status(409).json({ error: { code: "email_exists" } });
-      return;
-    }
-    next(error);
-  } finally {
-    connection.release();
-  }
-});
+registerRegistrationRoutes(app,{db:pool,limit:authRateLimit,mail:mailTransport,from:mailFrom,baseUrl:process.env.APP_BASE_URL??(process.env.NODE_ENV==="production"?"https://hospelyvia.chlagrace-fogra.com":"http://127.0.0.1:5173"),ensureTrial});
 
 app.post("/api/auth/login", authRateLimit, async (request, response, next) => {
   const body: unknown = request.body;
@@ -878,6 +820,8 @@ app.post("/api/auth/login", authRateLimit, async (request, response, next) => {
       response.status(401).json({ error: { code: "invalid_credentials" } });
       return;
     }
+    const [registration] = await pool.execute<RowDataPacket[]>("SELECT requested_plan,verified_at FROM clinic_registrations WHERE user_id=?",[user.id]);
+    if(registration[0]?.requested_plan==="trial"&&!registration[0].verified_at){response.status(403).json({error:{code:"email_confirmation_required"}});return;}
     if (user.account_status === "invited") {
       response.status(403).json({ error: { code: "invitation_pending" } });
       return;
@@ -1168,9 +1112,10 @@ app.get("/api/super-admin/clinics", requireSuperAdmin, async (request, response,
   try {
     const [rows] = await pool.execute<RowDataPacket[]>(
       `SELECT c.id, c.name, c.status, c.created_at, c.reviewed_at, c.reviewed_by,
-              u.name AS admin_name, u.email AS admin_email
+              u.name AS admin_name, u.email AS admin_email, r.requested_plan, r.verified_at AS registration_verified_at
        FROM clinics c
        LEFT JOIN users u ON u.clinic_id = c.id AND u.role = 'clinic_admin'
+       LEFT JOIN clinic_registrations r ON r.clinic_id=c.id
        WHERE (? = '' OR LOCATE(?, c.name) > 0 OR CAST(c.id AS CHAR) = ? OR LOCATE(?, CONVERT(COALESCE(u.email, '') USING utf8mb4)) > 0 OR LOCATE(?, COALESCE(u.name, '')) > 0)
        ORDER BY CASE c.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END,
                 c.created_at DESC
@@ -1187,6 +1132,7 @@ app.get("/api/super-admin/clinics", requireSuperAdmin, async (request, response,
         reviewedBy: clinic.reviewed_by,
         adminName: clinic.admin_name,
         adminEmail: clinic.admin_email,
+        requestedPlan: clinic.requested_plan??null, emailConfirmed: Boolean(clinic.registration_verified_at),
         subscription: await getSubscription(Number(clinic.id)),
       }))),
     });
@@ -1210,7 +1156,15 @@ app.patch("/api/super-admin/clinics/:id/status", requireSuperAdmin, async (reque
     const [clinics] = await connection.execute<RowDataPacket[]>("SELECT id FROM clinics WHERE id = ? FOR UPDATE", [clinicId]);
     if (!clinics.length) { await connection.rollback(); response.status(404).json({ error: { code: "clinic_not_found" } }); return; }
     await connection.execute("UPDATE clinics SET status = ?, reviewed_at = CURRENT_TIMESTAMP, reviewed_by = ? WHERE id = ?", [status, response.locals.superAdminEmail, clinicId]);
-    if (status === "active") await ensureTrial(connection, clinicId, response.locals.superAdminEmail);
+    if(status==="active"){
+      const [registration]=await connection.execute<RowDataPacket[]>("SELECT requested_plan,verified_at FROM clinic_registrations WHERE clinic_id=? FOR UPDATE",[clinicId]);
+      const entry=registration[0];
+      if(entry?.requested_plan==='trial'&&!entry.verified_at){await connection.rollback();response.status(409).json({error:{code:'email_confirmation_required'}});return;}
+      if(entry&&entry.requested_plan!=='trial'){
+        const subscription=await getSubscription(clinicId);
+        if(!subscription||subscription.plan!==entry.requested_plan||subscription.state!=='active'){await connection.rollback();response.status(409).json({error:{code:'registration_subscription_required'}});return;}
+      }else await ensureTrial(connection,clinicId,response.locals.superAdminEmail);
+    }
     await connection.commit();
     response.json({ id: clinicId, status });
   } catch (error) { await connection.rollback(); next(error); }
@@ -4552,6 +4506,7 @@ app.use((error: unknown, _request: Request, response: Response, _next: NextFunct
 
 try {
   await pool.query("SELECT 1 FROM clinics LIMIT 0");
+  await initializeRegistrations(pool);
 } catch (error) {
   console.error(`Connexion à la base ${databaseName} impossible. Lancez d’abord npm run db:setup.`, error);
   process.exitCode = 1;

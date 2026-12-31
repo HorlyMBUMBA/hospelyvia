@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:registrations": "npm run build:server && node scripts/test-registrations.mjs",
     "dev": "vite",
     "dev:server": "tsx watch server/index.ts",
     "db:setup": "tsx server/setup-db.ts",

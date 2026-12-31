@@ -11,6 +11,9 @@ try{
  const urls=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1]);
  assert.equal(urls.length,28);assert.equal(new Set(urls).size,28);
  const titles=new Set();
+ for(const path of ['/confirmation-compte','/inscription-reussie']){
+  const response=await fetch(base+path);assert.equal(response.status,200);assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');assert.equal(response.headers.get('cache-control'),'no-store');assert.ok((await response.text()).includes('noindex, nofollow'));assert.ok(!urls.some(url=>new URL(url).pathname===path));
+ }
  for(const url of urls){
   const path=new URL(url).pathname;const res=await fetch(base+path);assert.equal(res.status,200,path);
   const html=await res.text();assert.ok(html.includes(`<link rel="canonical" href="${url}"`),path);

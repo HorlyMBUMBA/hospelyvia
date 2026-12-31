@@ -29,9 +29,15 @@ export type AuthSession = {
   subscription?: ClinicSubscription | null;
 };
 
-export type RegistrationResult = AuthSession | { status: "pending" };
+export type RegistrationReceipt = {status:'pending'|'email_confirmation_required';plan:SubscriptionPlan;clinicName:string;adminName:string;email:string;delivery:'sent'|'failed'|'not_configured'|'not_required'};
+export type RegistrationResult = AuthSession | RegistrationReceipt;
+export function readRegistrationReceipt():RegistrationReceipt|null{
+ try{const r=JSON.parse(sessionStorage.getItem('hospelyvia-registration')??'null');return r&&['pending','email_confirmation_required'].includes(r.status)&&['trial','standard','professional'].includes(r.plan)&&typeof r.email==='string'&&typeof r.clinicName==='string'&&typeof r.adminName==='string'?r:null;}catch{return null;}
+}
 
 export type SuperAdminClinic = {
+  requestedPlan?:SubscriptionPlan|null;
+  emailConfirmed?:boolean;
   id: number;
   name: string;
   status: "pending" | "active" | "suspended";
@@ -462,6 +468,7 @@ async function requestSession(path: string, body?: Record<string, unknown>): Pro
 }
 
 export async function registerClinic(input: {
+  plan?:SubscriptionPlan;
   clinicName: string;
   adminName: string;
   email: string;
@@ -469,13 +476,19 @@ export async function registerClinic(input: {
   setupContactConsent: boolean;
 }): Promise<RegistrationResult> {
   const result = await requestJson("/api/auth/register", "POST", input);
-  if (typeof result === "object" && result !== null && "status" in result && result.status === "pending") {
-    return { status: "pending" };
+  if (typeof result === "object" && result !== null && "status" in result && (result.status === "pending" || result.status === "email_confirmation_required")) {
+    return {clinicName:input.clinicName,adminName:input.adminName,email:input.email,plan:input.plan??'trial',status:result.status,delivery:('delivery' in result ? result.delivery : 'not_required') as RegistrationReceipt['delivery']};
   }
   const session = parseSession(result);
   if (!session) throw new AuthApiError("invalid_response");
   return session;
 }
+
+export async function confirmClinicRegistration(token:string){
+ const result=await requestJson('/api/auth/registration/confirm','POST',{token});
+ if(typeof result!=='object'||!result||!('status' in result)||!['confirmed','already_confirmed'].includes(String(result.status)))throw new AuthApiError('invalid_response');
+}
+export async function resendClinicConfirmation(email:string){await requestJson('/api/auth/registration/resend','POST',{email});}
 
 export async function loginClinic(input: { email: string; password: string }): Promise<AuthSession | { role: "super_admin"; email: string }> {
   const result = await requestJson("/api/auth/login", "POST", input);
@@ -1380,6 +1393,7 @@ export async function getSuperAdminClinics(query = ""): Promise<SuperAdminClinic
       reviewedBy: clinic.reviewedBy,
       adminName: clinic.adminName,
       adminEmail: clinic.adminEmail,
+      requestedPlan: (clinic as {requestedPlan?:SubscriptionPlan|null}).requestedPlan??null, emailConfirmed: Boolean((clinic as {emailConfirmed?:boolean}).emailConfirmed),
       subscription: parseSubscription("subscription" in clinic ? clinic.subscription : null),
     };
   });

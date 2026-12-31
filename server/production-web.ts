@@ -1,10 +1,14 @@
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {join,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import express,{type Express} from 'express';
 export function attachProductionWeb(app:Express,directory=fileURLToPath(new URL('../../dist/',import.meta.url))){
  const index=join(directory,'index.html');if(!existsSync(index))throw Error('Interface compilée absente : exécutez npm run build avant npm start.');
  app.use('/api',(_q,r)=>{r.status(404).json({error:{code:'api_not_found'}});});
+ for(const path of ['/confirmation-compte','/inscription-reussie'])app.get(path,(_q,r)=>{
+  const html=readFileSync(index,'utf8').replace(/<meta name="robots"[^>]*>/g,'<meta name="robots" content="noindex, nofollow">');
+  r.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).type('html').send(html);
+ });
  app.use('/fonctionnalites',(q,r,next)=>{
   if(!['GET','HEAD'].includes(q.method))return next();
   const match=/^\/([a-z0-9-]+)\/?$/.exec(q.path);

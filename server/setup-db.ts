@@ -1,3 +1,4 @@
+import {initializeRegistrations} from "./registrations.js";
 import {databaseConfig} from './database-config.js';
 import {selectConfiguredDatabase,schemaWithoutDatabaseSelection} from './database-bootstrap.js';
 import {initializeConsultationReferrals} from './consulted-patients.js';
@@ -873,6 +874,7 @@ try {
   ) ENGINE=InnoDB`);
   await migrateSuperAdminToUsers();
   await initializeSubscriptions();
+  await initializeRegistrations(pool);
   await initializeExamReferrals();
   await initializeClinicSettings();
   await initializeAutomaticBilling();

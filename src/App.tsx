@@ -1,3 +1,7 @@
+import {RegistrationSuccessPage,RegistrationConfirmationPage} from "./RegistrationPages";
+import {readRegistrationReceipt} from "./authApi";
+import type {RegistrationReceipt} from "./authApi";
+import type {SubscriptionPlan} from "../shared/subscriptions";
 import { featurePath, readPublicFeatureSlug, updatePublicMetadata } from "./publicSeo";
 import { publicFeatures, publicFeatureGroups } from "./publicFeatures";
 import {appointmentServiceChoices,appointmentServiceKey} from "../shared/appointment-services";
@@ -369,7 +373,8 @@ export default function App() {
   const [supportOpen,setSupportOpen]=useState(false);
   const [clinicProfileOpen, setClinicProfileOpen] = useState(false);
   const [account, setAccount] = useState<AuthSession["user"] | null>(null);
-  const [accessMode, setAccessMode] = useState<AccessMode | null>(null);
+  const [accessMode, setAccessMode] = useState<AccessMode | null>(()=>window.location.pathname==="/inscription-reussie"?"register":null);
+  const [registrationPlan,setRegistrationPlan]=useState<SubscriptionPlan>("trial");
   const [view, setView] = useState<View>("dashboard");
   const previousView = useRef<View>("dashboard");
   const publicScrollPosition = useRef(0);
@@ -1232,10 +1237,12 @@ export default function App() {
     }
   }
 
+  if(window.location.pathname==="/confirmation-compte") return <RegistrationConfirmationPage onLogin={()=>{window.history.replaceState(null,"","/");setAccessMode("login");setWorkspaceEntered(false);}} onBack={()=>{window.history.replaceState(null,"","/");setAccessMode(null);setWorkspaceEntered(false);}}/>;
+
   if (!workspaceEntered || publicPreviewOpen) {
     return accessMode
-      ? <AccessPage language={language} onLanguageChange={setLanguage} mode={accessMode} onModeChange={setAccessMode} onBack={() => setAccessMode(null)} onDemo={enterDemo} onAuthenticated={onAuthenticated} initialNotice={subscriptionNotice} onSuperAdminAuthenticated={() => { setAccessMode(null); setSuperAdminOpen(true); }} />
-      : <PublicHome language={language} onLanguageChange={setLanguage} onOpenAuth={setAccessMode} onOpenSuperAdmin={() => setSuperAdminOpen(true)} onDemo={enterDemo} workspaceActive={workspaceEntered} onReturnToWorkspace={returnToWorkspace} />;
+      ? <AccessPage initialPlan={registrationPlan} language={language} onLanguageChange={setLanguage} mode={accessMode} onModeChange={setAccessMode} onBack={() => setAccessMode(null)} onDemo={enterDemo} onAuthenticated={onAuthenticated} initialNotice={subscriptionNotice} onSuperAdminAuthenticated={() => { setAccessMode(null); setSuperAdminOpen(true); }} />
+      : <PublicHome language={language} onLanguageChange={setLanguage} onOpenAuth={(mode,plan)=>{setRegistrationPlan(plan??"trial");setAccessMode(mode);}} onOpenSuperAdmin={() => setSuperAdminOpen(true)} onDemo={enterDemo} workspaceActive={workspaceEntered} onReturnToWorkspace={returnToWorkspace} />;
   }
 
   if(view==='medicineStock'&&account&&canAccess('medicineStock','read'))return <WorkspaceModuleBoundary onBack={()=>chooseView('dashboard')} retryLabel={tr('Le module n’a pas pu s’afficher. Réessayez ou revenez au tableau de bord.')} backLabel={tr('Retour au tableau de bord')}><Suspense fallback={<div className="panel consultation-loading" role="status">{tr('Chargement de la gestion du stock…')}</div>}><MedicineStockWorkspace language={language} languageControl={<LanguageSelect language={language} onChange={setLanguage} compact/>} clinicName={clinicName} userName={account.name} isClinicAdmin={account.role==='clinic_admin'} canCreate={canAccess('medicineStock','create')} canUpdate={canAccess('medicineStock','update')} canDelete={canAccess('medicineStock','delete')} onBack={()=>chooseView('dashboard')} onSignOut={handleLogout}/></Suspense></WorkspaceModuleBoundary>;
@@ -1701,7 +1708,7 @@ function WorkflowModulePage({ language, module, onBack }: { language: Language; 
   );
 }
 
-export function PublicHome({ initialFeatureSlug, language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, onDemo, workspaceActive = false, onReturnToWorkspace }: { initialFeatureSlug?: string | null; language: Language; onLanguageChange: (language: Language) => void; onOpenAuth: (mode: AccessMode) => void; onOpenSuperAdmin: () => void; onDemo: () => void; workspaceActive?: boolean; onReturnToWorkspace?: () => void }) {
+export function PublicHome({ initialFeatureSlug, language, onLanguageChange, onOpenAuth, onOpenSuperAdmin, onDemo, workspaceActive = false, onReturnToWorkspace }: { initialFeatureSlug?: string | null; language: Language; onLanguageChange: (language: Language) => void; onOpenAuth: (mode: AccessMode,plan?:SubscriptionPlan) => void; onOpenSuperAdmin: () => void; onDemo: () => void; workspaceActive?: boolean; onReturnToWorkspace?: () => void }) {
   const tr = (source: string) => translate(language, source);
   const groups = publicFeatureGroups;
   const [featureSlug, setFeatureSlug] = useState(() => {
@@ -1834,7 +1841,7 @@ export function PublicHome({ initialFeatureSlug, language, onLanguageChange, onO
           <div className="journey-steps"><div className="journey-line" /><article><span className="journey-step-icon"><Icon name="calendar" size={19} /></span><div><small>01 · {tr("ACCUEIL")}</small><strong>{tr("Le patient est accueilli")}</strong><p>{tr("Son dossier et son rendez-vous sont retrouvés par l’équipe.")}</p></div></article><article><span className="journey-step-icon"><Icon name="pulse" size={19} /></span><div><small>02 · {tr("PRISE EN CHARGE")}</small><strong>{tr("Les soins sont coordonnés")}</strong><p>{tr("Constantes, consultation, prescriptions et examens se suivent.")}</p></div></article><article><span className="journey-step-icon"><Icon name="heart" size={19} /></span><div><small>03 · {tr("CONTINUITÉ")}</small><strong>{tr("Le suivi se poursuit")}</strong><p>{tr("Résultats, traitements, hospitalisation ou maternité restent liés.")}</p></div></article></div>
         </section>
 
-        <PublicSubscriptionOffers language={language} onCreate={() => onOpenAuth("register")} />
+        <PublicSubscriptionOffers language={language} onCreate={plan => onOpenAuth("register",plan)} />
 
         <section className="public-security" id="securite"><span className="security-badge"><Icon name="shield" size={22} /></span><div><span className="public-section-kicker">{tr("CONFIDENTIALITÉ & RESPONSABILITÉ")}</span><h2>{tr("Les données de santé méritent une attention particulière.")}</h2><p>{tr("Hospelyvia est conçu pour organiser les accès et protéger les informations. Les règles de sécurité, d’hébergement et de conformité doivent être configurées et validées pour votre établissement avant toute utilisation réelle.")}</p></div><button className="security-link" onClick={() => onOpenAuth("register")}>{tr("Découvrir Hospelyvia")} <Icon name="arrow" size={16} /></button></section>
 
@@ -1994,7 +2001,7 @@ function SuperAdminPage({ language, onLanguageChange, onExit }: { language: Lang
       await refreshClinics();
     } catch (error) {
       console.error("La mise à jour du statut de l’établissement a échoué.", error);
-      setNotice(tr("La mise à jour a échoué. Vérifiez la connexion et réessayez."));
+      setNotice(tr(error instanceof AuthApiError&&error.code==="registration_subscription_required"?"Configurez un abonnement actif correspondant à l’offre demandée avant de valider cet espace.":error instanceof AuthApiError&&error.code==="email_confirmation_required"?"Le titulaire doit d’abord confirmer son adresse e-mail pour activer l’évaluation.":"La mise à jour a échoué. Vérifiez la connexion et réessayez."));
     } finally {
       setUpdatingId(null);
     }
@@ -2039,7 +2046,7 @@ function SuperAdminPage({ language, onLanguageChange, onExit }: { language: Lang
   );
 }
 
-function AccessPage({ language, onLanguageChange, mode, onModeChange, onBack, onDemo, onAuthenticated, onSuperAdminAuthenticated, initialNotice }: { language: Language; onLanguageChange: (language: Language) => void; mode: AccessMode; onModeChange: (mode: AccessMode) => void; onBack: () => void; onDemo: () => void; onAuthenticated: (session: AuthSession, showProfile?: boolean) => void; onSuperAdminAuthenticated: () => void; initialNotice: string }) {
+function AccessPage({ initialPlan, language, onLanguageChange, mode, onModeChange, onBack, onDemo, onAuthenticated, onSuperAdminAuthenticated, initialNotice }: { initialPlan:SubscriptionPlan; language: Language; onLanguageChange: (language: Language) => void; mode: AccessMode; onModeChange: (mode: AccessMode) => void; onBack: () => void; onDemo: () => void; onAuthenticated: (session: AuthSession, showProfile?: boolean) => void; onSuperAdminAuthenticated: () => void; initialNotice: string }) {
   const tr = (source: string) => translate(language, source);
   const [notice, setNotice] = useState(initialNotice);
   const [submitting, setSubmitting] = useState(false);
@@ -2048,6 +2055,8 @@ function AccessPage({ language, onLanguageChange, mode, onModeChange, onBack, on
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [setupContactConsent, setSetupContactConsent] = useState(false);
+  const [plan,setPlan]=useState<SubscriptionPlan>(initialPlan);
+  const [receipt,setReceipt]=useState<RegistrationReceipt|null>(()=>window.location.pathname==="/inscription-reussie"?readRegistrationReceipt():null);
   const registering = mode === "register";
   async function submitAccess(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -2055,9 +2064,9 @@ function AccessPage({ language, onLanguageChange, mode, onModeChange, onBack, on
     setSubmitting(true);
     try {
       if (registering) {
-        const result = await registerClinic({ clinicName, adminName, email, password, setupContactConsent });
+        const result = await registerClinic({ clinicName, adminName, email, password, setupContactConsent,plan });
         if (!("user" in result)) {
-          setNotice(tr("Votre demande d’espace est enregistrée. Vous pourrez vous connecter après validation par le super administrateur."));
+          setPassword("");setReceipt(result);try{sessionStorage.setItem("hospelyvia-registration",JSON.stringify(result));}catch{/* La réussite reste affichée si le navigateur refuse le stockage. */}window.history.pushState(null,"","/inscription-reussie");window.scrollTo({top:0});
           return;
         }
         onAuthenticated(result, true);
@@ -2073,6 +2082,7 @@ function AccessPage({ language, onLanguageChange, mode, onModeChange, onBack, on
       const message = error instanceof AuthApiError
         ? ({
           api_unavailable: "Le service Hospelyvia est indisponible. Démarrez le serveur et réessayez.",
+          email_confirmation_required: "Confirmez votre adresse e-mail avec le lien reçu pour activer votre évaluation.",
           email_exists: "Cette adresse e-mail est déjà associée à un établissement.",
           invalid_input: "Vérifiez les informations saisies et réessayez.",
           invalid_credentials: "Adresse e-mail ou mot de passe incorrect.",
@@ -2090,12 +2100,14 @@ function AccessPage({ language, onLanguageChange, mode, onModeChange, onBack, on
       setSubmitting(false);
     }
   }
+  if(receipt&&registering)return <RegistrationSuccessPage receipt={receipt} onLogin={()=>{setReceipt(null);sessionStorage.removeItem("hospelyvia-registration");window.history.replaceState(null,"","/");onModeChange("login");}} onBack={()=>{setReceipt(null);sessionStorage.removeItem("hospelyvia-registration");window.history.replaceState(null,"","/");onBack();}}/>;
   return (
     <main className="access-page" lang={language}>
       <header className="access-header"><button className="access-back" onClick={onBack}>← <span>{tr("Retour au site")}</span></button><a className="public-brand" href="#" onClick={(event) => { event.preventDefault(); onBack(); }}><span className="public-brand-mark"><Icon name="medical" size={22} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a><LanguageSelect language={language} onChange={onLanguageChange} /><span className="access-secure"><Icon name="shield" size={15} /> {tr("Accès sécurisé")}</span></header>
       <div className="access-layout"><section className="access-card"><span className="public-section-kicker">{registering ? tr("VOTRE CLINIQUE, UN NOUVEL ESPACE") : tr("BON RETOUR SUR HOSPELYVIA")}</span><h1>{registering ? tr("Créez votre espace.") : tr("Connectez-vous.")}</h1><p>{registering ? tr("Préparez votre établissement à une gestion plus fluide.") : tr("Retrouvez l’espace de gestion de votre établissement.")}</p>
         <div className="access-tabs"><button type="button" className={!registering ? "active" : ""} onClick={() => { onModeChange("login"); setNotice(""); }}>{tr("Se connecter")}</button><button type="button" className={registering ? "active" : ""} onClick={() => { onModeChange("register"); setNotice(""); }}>{tr("Créer un compte")}</button></div>
         <form className="access-form" onSubmit={submitAccess}>
+          {registering&&<label>{tr("Offre choisie")}<select value={plan} onChange={event=>setPlan(event.target.value as SubscriptionPlan)}>{subscriptionPlans.map(option=><option key={option.id} value={option.id}>{tr(option.label)}</option>)}</select><small>{tr(plan==="trial"?"Gratuit pendant 30 jours après confirmation de votre adresse e-mail.":"Activation après configuration de l’abonnement et validation par le super administrateur.")}</small></label>}
           {registering && <>
             <label>{tr("Nom de l’établissement")}<input required maxLength={160} autoComplete="organization" value={clinicName} onChange={(event) => setClinicName(event.target.value)} placeholder={tr("Ex. : Clinique Saint-Cœur")} /></label>
             <label>{tr("Nom du responsable")}<input required maxLength={140} autoComplete="name" value={adminName} onChange={(event) => setAdminName(event.target.value)} placeholder={tr("Ex. : Marie Dupont")} /></label>
