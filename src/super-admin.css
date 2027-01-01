@@ -108,3 +108,17 @@
 @media(prefers-reduced-motion: reduce) { .sa-workspace *, .sa-workspace *::before, .sa-workspace *::after { transition: none !important; scroll-behavior: auto !important; } }
 
 @media(max-width: 520px) { .sa-breadcrumb { font-size: 0; gap: 0; } .sa-breadcrumb > span { display: none; } .sa-breadcrumb strong { font-size: 10px; } }
+
+/* Keep the complete mobile navigation in one row and reserve its measured height. */
+@media(max-width:800px){
+ .sa-workspace{--sa-mobile-menu-height:90px}
+ .sa-workspace .sa-floating-sidebar{position:fixed;inset:auto 0 0;box-sizing:border-box;width:100%;padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;border-bottom:0;background:#fff;z-index:50}
+ .sa-floating-sidebar>.sa-sidebar-create{display:none}
+ .sa-workspace .sa-navigation{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:0}
+ .sa-navigation button{min-width:0;min-height:64px;height:auto;line-height:1.25}
+ .sa-navigation button>svg{flex-shrink:0}
+ .sa-navigation button>span{overflow-wrap:anywhere;font-size:9px}
+ .sa-workspace .sa-content{padding-bottom:calc(var(--sa-mobile-menu-height) + 24px)}
+ .sa-workspace .sa-main{min-width:0}
+ .sa-content :is(button,input,select,textarea,a,[tabindex]){scroll-margin-bottom:calc(var(--sa-mobile-menu-height) + 24px)}
+}

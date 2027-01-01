@@ -76,9 +76,18 @@ export function SuperAdminWorkspace(props: Props) {
   function manage(clinic: SuperAdminClinic) { setSection("clinics"); setClinicStatus("all"); onSearch(String(clinic.id)); window.scrollTo({ top: 0, behavior: "instant" }); }
   async function refresh() { setRefreshing(true); setRefreshError(""); try { await onRefresh(); } catch { setRefreshError(tr("Impossible d’actualiser les données. Réessayez.")); } finally { setRefreshing(false); } }
   const formatDate = (date: string) => new Intl.DateTimeFormat(intlLocales[language], { dateStyle: "medium", timeZone: "UTC" }).format(new Date(date.slice(0, 10) + "T00:00:00Z"));
-  return <main className="sa-workspace" lang={language}>
+  const workspaceRef=useRef<HTMLElement>(null);
+  const mobileMenuRef=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const menu=mobileMenuRef.current,workspace=workspaceRef.current;
+    if(!menu||!workspace)return;
+    const measure=()=>workspace.style.setProperty('--sa-mobile-menu-height',Math.ceil(menu.getBoundingClientRect().height)+'px');
+    measure();const observer=new ResizeObserver(measure);observer.observe(menu);
+    return()=>observer.disconnect();
+  },[]);
+  return <main ref={workspaceRef} className="sa-workspace" lang={language}>
     <a href="#sa-content" className="sa-skip">{tr("Aller au contenu")}</a>
-    <aside className="sa-floating-sidebar">
+    <aside ref={mobileMenuRef} className="sa-floating-sidebar">
       <button className="sa-brand" onClick={() => navigate("dashboard")} aria-label={tr("Hospelyvia — Tableau de bord")}><span className="sa-brand-symbol"><AdminIcon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("SUPER ADMINISTRATION")}</small></span></button>
       <div className="sa-menu-caption">{tr("PILOTAGE DE LA PLATEFORME")}</div>
       <button className="sa-sidebar-create" onClick={() => navigate("create")}><span aria-hidden="true">＋</span>{tr("Ajouter une clinique")}</button>
