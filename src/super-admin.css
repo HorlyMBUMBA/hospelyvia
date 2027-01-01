@@ -122,3 +122,5 @@
  .sa-workspace .sa-main{min-width:0}
  .sa-content :is(button,input,select,textarea,a,[tabindex]){scroll-margin-bottom:calc(var(--sa-mobile-menu-height) + 24px)}
 }
+
+@media(max-width:800px){.sa-workspace .sa-navigation{display:flex;overflow-x:auto;overflow-y:hidden;max-width:100%;gap:4px;scrollbar-width:thin;scrollbar-color:#82a58c #edf4ef;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.sa-workspace .sa-navigation>button{flex:1 0 68px;min-width:68px}.sa-navigation::-webkit-scrollbar{height:5px}.sa-navigation::-webkit-scrollbar-thumb{background:#82a58c;border-radius:8px}}

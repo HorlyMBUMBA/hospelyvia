@@ -1,3 +1,4 @@
+import {resilientFetch} from './network';
 import {parseAssessments,type LabAssessment} from '../shared/lab-result-assessment';
 import { parseClinicTeamRoleIds, combineClinicPermissions, type ClinicTeamRoleId } from "../shared/clinic-team-roles.js";
 import type { ExamReferral } from "../shared/exam-referrals.js";
@@ -433,7 +434,7 @@ function parseSession(value: unknown): AuthSession {
 async function requestJson(path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", body?: object): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await resilientFetch(path, {
       method,
       credentials: "same-origin",
       headers: body ? { "Content-Type": "application/json" } : undefined,
@@ -1350,7 +1351,7 @@ export async function searchPatientByFingerprint(template: string): Promise<numb
 export async function logoutClinic(): Promise<void> {
   let response: Response;
   try {
-    response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    response = await resilientFetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
   } catch {
     throw new AuthApiError("api_unavailable");
   }
@@ -1409,7 +1410,7 @@ export async function setSuperAdminClinicStatus(id: number, status: "active" | "
 export async function logoutSuperAdmin(): Promise<void> {
   let response: Response;
   try {
-    response = await fetch("/api/super-admin/logout", { method: "POST", credentials: "same-origin" });
+    response = await resilientFetch("/api/super-admin/logout", { method: "POST", credentials: "same-origin" });
   } catch {
     throw new AuthApiError("api_unavailable");
   }
