@@ -14,28 +14,28 @@ import {
   acceptClinicInvitation,
   AuthApiError,
   deleteClinicUser,
-  getAppointmentDoctors,
+  getClinicSettings,
   getClinicUsers,
   resendClinicUserInvitation,
   saveClinicUser,
   setClinicUserRoles,
   setClinicUserStatus,
-  type AppointmentDoctor,
+  type ClinicSetting,
   type AuthSession,
   type ClinicManagedUser,
 } from "./authApi";
 import { translate, type Language } from "./i18n";
 
-type UserForm = { roleIds:ClinicTeamRoleId[]; name: string; email: string; permissions: AccessPermissions; doctorId: number | null };
+type UserForm = { roleIds:ClinicTeamRoleId[]; name: string; email: string; permissions: AccessPermissions; doctorId: number | null; serviceId:number|null };
 
 function blankForm(): UserForm {
-  return { roleIds:[], name: "", email: "", permissions: emptyAccessPermissions(), doctorId: null };
+  return { roleIds:[], name: "", email: "", permissions: emptyAccessPermissions(), doctorId: null,serviceId:null };
 }
 
 export function ClinicUsersPage({ language }: { language: Language }) {
   const tr = (value: string) => translate(language, value);
   const [users, setUsers] = useState<ClinicManagedUser[]>([]);
-  const [doctors, setDoctors] = useState<AppointmentDoctor[]>([]);
+  const [doctors, setDoctors] = useState<ClinicSetting[]>([]);
   const [doctorsLoading, setDoctorsLoading] = useState(true);
   const [doctorLoadError, setDoctorLoadError] = useState(false);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -66,7 +66,7 @@ export function ClinicUsersPage({ language }: { language: Language }) {
       .finally(() => {
         if (active) setUsersLoading(false);
       });
-    getAppointmentDoctors()
+    getClinicSettings("specialties")
       .then((records) => {
         if (active) {
           setDoctors(records);
@@ -87,7 +87,7 @@ export function ClinicUsersPage({ language }: { language: Language }) {
     setDoctorsLoading(true);
     setDoctorLoadError(false);
     try {
-      setDoctors(await getAppointmentDoctors());
+      setDoctors(await getClinicSettings("specialties"));
     } catch (error) {
       console.error("Impossible de recharger les médecins pour associer les comptes.", error);
       setDoctorLoadError(true);
@@ -112,7 +112,7 @@ export function ClinicUsersPage({ language }: { language: Language }) {
       name: user.name,
       email: user.email,
       permissions: structuredClone(user.permissions),
-      doctorId: user.doctorId,
+      doctorId: user.doctorId,serviceId:user.serviceId??null,
     });
     setNotice("");
     setEditorOpen(true);
@@ -147,7 +147,7 @@ export function ClinicUsersPage({ language }: { language: Language }) {
         name: form.name.trim(),
         email: form.email.trim(),
         permissions: form.permissions,
-        doctorId: form.doctorId,
+        doctorId: form.doctorId,serviceId:form.serviceId,
       }, editingUser?.id);
       await refreshUsers();
       setEditorOpen(false);
@@ -246,10 +246,10 @@ export function ClinicUsersPage({ language }: { language: Language }) {
                 <article className="clinic-user-row" key={user.id}>
                   <div className="clinic-user-identity"><strong>{user.name}</strong><span>{user.email}</span></div>
                   <span className={`clinic-user-status clinic-user-${user.status}`}>{tr(user.status === "active" ? "Accepté" : user.status === "invited" ? "Invitation en attente" : "Désactivé")}</span>
-                  <span className="clinic-user-doctor">{user.doctorName ? `${user.doctorName} · ${user.doctorSpecialty ?? ""}` : tr("Aucun médecin associé")}</span>
+                  <span className="clinic-user-doctor">{user.serviceName??tr("Aucun service associé")}</span>
                   <div className="clinic-user-role-badges">{user.roleIds?.length?user.roleIds.map(id=><span key={id}>{tr(clinicTeamRoles.find(role=>role.id===id)?.label??id)}</span>):<span className="custom">{tr("Accès personnalisés")}</span>}</div>
                   <div className="clinic-user-actions">
-                    <button className="secondary-button" disabled={busy||user.doctorId===null} title={user.doctorId===null?tr("Associez un médecin via Modifier pour configurer ses services."):undefined} onClick={()=>setServicesUser(user)}>{tr("Services")}</button>
+                    <button className="secondary-button" disabled={busy} onClick={()=>setServicesUser(user)}>{tr("Services")}</button>
                     {user.status === "invited" && <button className="secondary-button" disabled={busy} onClick={() => void resendInvitation(user)}>{tr("Renvoyer l’invitation")}</button>}
                     {user.status !== "invited" && <button className="secondary-button" disabled={busy} onClick={() => void changeStatus(user)}>{tr(user.status === "active" ? "Désactiver" : "Réactiver")}</button>}
                     <button className="secondary-button" disabled={busy} onClick={()=>openEdit(user,true)}>{tr("Rôles")}</button>
@@ -267,7 +267,7 @@ export function ClinicUsersPage({ language }: { language: Language }) {
       }}>
         <section className="modal-card clinic-user-modal" role="dialog" aria-modal="true" aria-labelledby="clinic-user-title">
           <div className="modal-heading">
-            <div><span className="modal-kicker">{tr("ADMINISTRATION")}</span><h2 id="clinic-user-title">{tr(rolesOnly?"Attribuer des rôles":editingUser ? "Modifier l’utilisateur" : "Inviter un utilisateur")}</h2><p>{tr(rolesOnly?"Les accès personnalisés, le statut du compte et le médecin associé sont conservés.":editingUser?"Modifiez les informations, les rôles et les autorisations de cet utilisateur.":"L’utilisateur recevra un lien sécurisé pour définir son mot de passe.")}</p></div>
+            <div><span className="modal-kicker">{tr("ADMINISTRATION")}</span><h2 id="clinic-user-title">{tr(rolesOnly?"Attribuer des rôles":editingUser ? "Modifier l’utilisateur" : "Inviter un utilisateur")}</h2><p>{tr(rolesOnly?"Les accès personnalisés, le statut du compte et le service associé sont conservés.":editingUser?"Modifiez les informations, les rôles et les autorisations de cet utilisateur.":"L’utilisateur recevra un lien sécurisé pour définir son mot de passe.")}</p></div>
             <button className="modal-close" aria-label={tr("Fermer")} onClick={() => setEditorOpen(false)}><span aria-hidden="true">×</span></button>
           </div>
           <form className="patient-form" onSubmit={(event) => void saveUser(event)}>
@@ -276,24 +276,11 @@ export function ClinicUsersPage({ language }: { language: Language }) {
               <label>{tr("Nom complet")}<input autoFocus required maxLength={140} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
               <label>{tr("Adresse e-mail")}<input required type="email" maxLength={254} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
             </div>
-            <label>{tr("Médecin lié au compte")}<select disabled={doctorsLoading || doctorLoadError} value={form.doctorId ?? ""} onChange={(event) => setForm({ ...form, doctorId: event.target.value ? Number(event.target.value) : null })}>
-              {doctorsLoading
-                ? <option value="">{tr("Chargement des médecins…")}</option>
-                : doctorLoadError
-                  ? <option value="">{tr("Médecins indisponibles")}</option>
-                  : <>
-                    <option value="">{tr("Aucun médecin associé")}</option>
-                    {form.doctorId !== null && !doctors.some((doctor) => doctor.id === form.doctorId) && editingUser?.doctorId === form.doctorId && <option value={form.doctorId}>{editingUser.doctorName ?? `Médecin #${form.doctorId}`} · {editingUser.doctorSpecialty ?? "—"}</option>}
-                    {doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name} · {doctor.specialty}</option>)}
-                  </>}
-            </select>
-            {doctorLoadError
-              ? <span className="profile-help">{tr("Impossible de charger les médecins. L’association actuelle est conservée; rechargez la liste avant de modifier le compte.")} <button type="button" className="secondary-button" disabled={doctorsLoading} onClick={() => void retryLoadDoctors()}>{tr("Réessayer")}</button></span>
-              : <span className="profile-help">{tr("Associez ce compte à son médecin pour afficher uniquement sa file de consultations affectées.")}</span>}</label>
+            <label>{tr("Service lié au compte")}<select disabled={doctorsLoading||doctorLoadError} value={form.serviceId??""} onChange={e=>setForm({...form,serviceId:e.target.value?Number(e.target.value):null})}><option value="">{tr(doctorsLoading?"Chargement des services…":"Aucun service associé")}</option>{doctors.map(service=><option key={service.id} value={service.id}>{service.name}</option>)}</select>{doctorLoadError&&<button type="button" onClick={()=>void retryLoadDoctors()}>{tr("Réessayer")}</button>}<span className="profile-help">{tr("Affectez cet agent à une spécialité ou un service de la clinique. Les rôles déterminent ses droits.")}</span></label>
             </>}
-            {rolesOnly&&<div className="clinic-role-target"><strong>{editingUser?.name}</strong><span>{editingUser?.email}</span><small>{editingUser?.doctorName??tr("Aucun médecin associé")}</small></div>}
+            {rolesOnly&&<div className="clinic-role-target"><strong>{editingUser?.name}</strong><span>{editingUser?.email}</span><small>{editingUser?.serviceName??tr("Aucun service associé")}</small></div>}
             <ClinicRolePicker language={language} value={form.roleIds} disabled={busy} autoFocus={rolesOnly} onChange={roleIds=>setForm(current=>({...current,roleIds}))}/>
-            {form.roleIds.includes("doctor")&&form.doctorId===null&&<p className="clinic-role-warning" role="status">{tr(rolesOnly?"Le rôle Médecin nécessite un médecin associé pour accéder aux consultations affectées. Utilisez Modifier pour lier le compte au médecin.":"Associez un médecin ci-dessus pour accéder aux consultations affectées avec le rôle Médecin.")}</p>}
+
             <section className="clinic-effective-access"><h3>{tr("Droits cumulés")}</h3><p>{tr("Aperçu des rôles et autorisations individuelles. L’abonnement de la clinique et les restrictions métier continuent de s’appliquer.")}</p><div>{accessModules.filter(module=>effectivePermissions[module.id].read).map(module=><span key={module.id}><strong>{tr(module.label)}</strong><small>{accessActions.filter(action=>effectivePermissions[module.id][action]).map(action=>tr(action==="read"?"Lire":action==="create"?"Créer":action==="update"?"Modifier":"Supprimer")).join(" · ")}</small></span>)}</div>{!accessModules.some(module=>effectivePermissions[module.id].read)&&<p>{tr("Aucun accès sélectionné.")}</p>}</section>
             {!rolesOnly&&<details className="clinic-individual-access" open={form.roleIds.length===0}><summary>{tr("Autorisations individuelles supplémentaires")}</summary><p>{tr("Ces autorisations sont indépendantes des rôles. Décocher une case ici ne retire pas une autorisation accordée par un rôle.")}</p>
             <fieldset className="permission-matrix">

@@ -1,3 +1,4 @@
+import {initializeDoctorServiceAccess} from "./doctor-service-access.js";
 import {initializeRegistrations,registerRegistrationRoutes} from "./registrations.js";
 import {appointmentDoctors} from "./appointment-directory.js";
 import {databaseConfig} from './database-config.js';
@@ -509,6 +510,15 @@ async function assertDoctorAssignment(
     params,
   );
   if (linkedUsers.length) throw Object.assign(new Error("doctor_already_linked"), { statusCode: 409 });
+}
+
+async function writeAccountService(c:PoolConnection,clinicId:number,userId:number,value:unknown){
+ if(value===undefined)return;
+ if(value===null){await c.execute('DELETE FROM clinic_user_primary_service WHERE user_id=?',[userId]);return;}
+ if(!Number.isSafeInteger(value)||Number(value)<1)throw Object.assign(new Error('invalid_service'),{statusCode:400});
+ const [rows]=await c.execute<RowDataPacket[]>('SELECT idSpec FROM specialite WHERE idSpec=? AND (clinic_id=? OR clinic_id IS NULL) FOR UPDATE',[Number(value),clinicId]);
+ if(!rows.length)throw Object.assign(new Error('invalid_service'),{statusCode:400});
+ await c.execute('INSERT INTO clinic_user_primary_service(user_id,service_id) VALUES(?,?) ON DUPLICATE KEY UPDATE service_id=VALUES(service_id)',[userId,Number(value)]);
 }
 
 function invitationTokenHash(token: string): Buffer {
@@ -1407,11 +1417,13 @@ app.get("/api/clinic/users", requireAuth, requireClinicAdmin, async (request, re
   try {
     const [rows] = await pool.execute<ClinicUserRow[]>(
       `SELECT u.id, u.name, u.email, u.role, u.account_status, u.permissions,
-              u.doctor_id, m.noms_med AS doctor_name, s.libelle_spec AS doctor_specialty,
+              u.doctor_id, ps.service_id, linked_service.libelle_spec AS service_name, m.noms_med AS doctor_name, s.libelle_spec AS doctor_specialty,
               DATE_FORMAT(u.created_at, '%Y-%m-%dT%H:%i:%s') AS created_at
        FROM users u
        LEFT JOIN medecin m ON m.idmed = u.doctor_id
        LEFT JOIN specialite s ON s.idSpec = m.idspec
+       LEFT JOIN clinic_user_primary_service ps ON ps.user_id=u.id
+       LEFT JOIN specialite linked_service ON linked_service.idSpec=ps.service_id
        WHERE u.clinic_id = ? AND u.role = 'clinic_user'
        ORDER BY u.created_at DESC, u.id DESC`,
       [Number(claims.clinicId)],
@@ -1428,6 +1440,7 @@ app.get("/api/clinic/users", requireAuth, requireClinicAdmin, async (request, re
         roleIds:rolesByUser.get(Number(user.id))??[],
         effectivePermissions:userPermissions("clinic_user",user.permissions,rolesByUser.get(Number(user.id))??[]),
         doctorId: user.doctor_id === null ? null : Number(user.doctor_id),
+        serviceId: user.service_id===null?null:Number(user.service_id),serviceName:user.service_name??null,
         doctorName: user.doctor_name === null ? null : String(user.doctor_name),
         doctorSpecialty: user.doctor_specialty === null ? null : String(user.doctor_specialty),
         createdAt: String(user.created_at),
@@ -1454,7 +1467,7 @@ app.post("/api/clinic/users", requireAuth, requireClinicAdmin, async (request, r
   const email = emailValue?.toLocaleLowerCase("en-US") ?? "";
   const permissions = parseAccessPermissions(body.permissions);
   const roleIds=body.roleIds===undefined?[]:parseClinicTeamRoleIds(body.roleIds);
-  const doctorId = doctorIdField(body.doctorId);
+  const doctorId = doctorIdField(body.doctorId ?? null);
   if (!name || !emailValue || !isValidEmail(email) || !permissions || !roleIds || doctorId === undefined) {
     response.status(400).json({ error: { code: "invalid_input" } });
     return;
@@ -1477,6 +1490,7 @@ app.post("/api/clinic/users", requireAuth, requireClinicAdmin, async (request, r
       [clinicId, name, email, JSON.stringify(permissions), doctorId],
     );
     userId = Number(result.insertId);
+    await writeAccountService(connection,clinicId,userId,body.serviceId);
     await writeClinicRoles(connection,clinicId,userId,roleIds,Number(claims.sub));
     await connection.execute<ResultSetHeader>(
       "INSERT INTO clinic_user_invitations (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 24 HOUR))",
@@ -1561,6 +1575,7 @@ app.put("/api/clinic/users/:id", requireAuth, requireClinicAdmin, async (request
       response.status(503).json({ error: { code: "invitation_mail_not_configured" } });
       return;
     }
+    await writeAccountService(connection,clinicId,id,body.serviceId);
     await assertDoctorAssignment(connection, clinicId, doctorId, id);
     userStatus = emailChanged ? "invited" : existing[0].account_status as "active" | "invited" | "disabled";
     await connection.execute<ResultSetHeader>(
@@ -4507,6 +4522,7 @@ app.use((error: unknown, _request: Request, response: Response, _next: NextFunct
 try {
   await pool.query("SELECT 1 FROM clinics LIMIT 0");
   await initializeRegistrations(pool);
+  await initializeDoctorServiceAccess();
 } catch (error) {
   console.error(`Connexion à la base ${databaseName} impossible. Lancez d’abord npm run db:setup.`, error);
   process.exitCode = 1;

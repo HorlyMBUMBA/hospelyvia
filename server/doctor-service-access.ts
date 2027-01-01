@@ -21,6 +21,9 @@ export function patientServiceSql(patient:string){return `(
 export const patientServiceParams=(doctorId:number)=>Array(6).fill(doctorId) as number[];
 
 export async function initializeDoctorServiceAccess(){
+  const [existingPrimary]=await pool.query<RowDataPacket[]>("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='clinic_user_primary_service'");
+  await pool.query(`CREATE TABLE IF NOT EXISTS clinic_user_primary_service (user_id BIGINT UNSIGNED PRIMARY KEY,service_id BIGINT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,FOREIGN KEY(service_id) REFERENCES specialite(idSpec) ON DELETE RESTRICT) ENGINE=InnoDB`);
+  if(!existingPrimary.length)await pool.query(`INSERT IGNORE INTO clinic_user_primary_service(user_id,service_id) SELECT u.id,m.idspec FROM users u JOIN medecin m ON m.idmed=u.doctor_id JOIN specialite s ON s.idSpec=m.idspec WHERE u.role='clinic_user' AND (s.clinic_id=u.clinic_id OR s.clinic_id IS NULL)`);
   await pool.query(`CREATE TABLE IF NOT EXISTS clinic_doctor_services (
     clinic_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,service_id BIGINT NOT NULL,
     assigned_by_user_id BIGINT UNSIGNED NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -42,7 +45,7 @@ export function registerDoctorServiceRoutes(app:Express,m:{auth:RequestHandler;a
     const clinicId=Number(res.locals.auth.clinicId),id=Number(req.params.id);
     if(!Number.isSafeInteger(id)||id<1){res.status(400).json({error:{code:"invalid_input"}});return;}
     try{
-      const [users]=await pool.execute<RowDataPacket[]>("SELECT u.doctor_id,m.idspec FROM users u LEFT JOIN medecin m ON m.idmed=u.doctor_id WHERE u.clinic_id=? AND u.id=? AND u.role='clinic_user'",[clinicId,id]);
+      const [users]=await pool.execute<RowDataPacket[]>("SELECT u.doctor_id,ps.service_id AS idspec FROM users u LEFT JOIN clinic_user_primary_service ps ON ps.user_id=u.id WHERE u.clinic_id=? AND u.id=? AND u.role='clinic_user'",[clinicId,id]);
       if(!users.length){res.sendStatus(404);return;}
       const [services]=await pool.execute<RowDataPacket[]>("SELECT idSpec AS id,libelle_spec AS name,kind FROM specialite WHERE clinic_id=? OR clinic_id IS NULL ORDER BY libelle_spec",[clinicId]);
       const [assigned]=await pool.execute<RowDataPacket[]>("SELECT service_id FROM clinic_doctor_services WHERE clinic_id=? AND user_id=? ORDER BY service_id",[clinicId,id]);
@@ -57,7 +60,7 @@ export function registerDoctorServiceRoutes(app:Express,m:{auth:RequestHandler;a
       await connection.beginTransaction();
       const [users]=await connection.execute<RowDataPacket[]>("SELECT doctor_id FROM users WHERE clinic_id=? AND id=? AND role='clinic_user' FOR UPDATE",[clinicId,id]);
       if(!users.length){await connection.rollback();res.sendStatus(404);return;}
-      if(users[0].doctor_id===null&&ids.length){await connection.rollback();res.status(409).json({error:{code:"doctor_not_linked"}});return;}
+
       if(ids.length){const [available]=await connection.query<RowDataPacket[]>("SELECT idSpec FROM specialite WHERE idSpec IN (?) AND (clinic_id=? OR clinic_id IS NULL) FOR UPDATE",[ids,clinicId]);if(available.length!==ids.length){await connection.rollback();res.status(400).json({error:{code:"invalid_services"}});return;}}
       const [before]=await connection.execute<RowDataPacket[]>("SELECT service_id FROM clinic_doctor_services WHERE clinic_id=? AND user_id=? ORDER BY service_id",[clinicId,id]);const previous=before.map(row=>Number(row.service_id));
       if(JSON.stringify(previous)!==JSON.stringify(ids)){

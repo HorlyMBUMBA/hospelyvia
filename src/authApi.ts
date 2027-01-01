@@ -50,6 +50,7 @@ export type SuperAdminClinic = {
 };
 
 export type ClinicManagedUser = {
+ serviceId?:number|null;serviceName?:string|null;
   roleIds:ClinicTeamRoleId[];
   effectivePermissions:AccessPermissions;
   id: number;
@@ -518,6 +519,7 @@ export async function getClinicUsers(): Promise<ClinicManagedUser[]> {
 export async function setClinicUserRoles(id:number,roleIds:ClinicTeamRoleId[]):Promise<void>{await requestJson(`/api/clinic/users/${id}/roles`,"PUT",{roleIds});}
 
 export async function saveClinicUser(input: {
+  serviceId?:number|null;
   roleIds?:ClinicTeamRoleId[];
   name: string;
   email: string;
@@ -1258,6 +1260,7 @@ function parseClinicManagedUser(value: unknown): ClinicManagedUser {
   const effectivePermissions="effectivePermissions" in value?parseAccessPermissions(value.effectivePermissions):combineClinicPermissions(permissions,roleIds);
   if(!effectivePermissions)throw new AuthApiError("invalid_response");
   return {
+    serviceId:"serviceId" in value?value.serviceId as number|null:null,serviceName:"serviceName" in value?value.serviceName as string|null:null,
     roleIds,effectivePermissions,
     id: value.id,
     name: value.name,

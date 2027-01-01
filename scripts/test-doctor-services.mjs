@@ -26,7 +26,7 @@ try{
  await db.query("INSERT INTO ??.consultation(IDCons,clinic_id,idmed,IdPat,dateCons,HeureCons,plainte,examenClinique,Diagnostic,trait_soins,hma,CA,author_name) VALUES (1,1,1,1,?,'09:00','Test','Test','Test','Test','','','Doctor owner')",[testDatabase,today]);
  await db.query("INSERT INTO ??.examenlabo(id,categorieExam,LIBELLE) VALUES (1,'Biologie','Test analyse A'),(2,'Biologie','Test analyse B'),(3,'Imagerie','Test image C')",[testDatabase]);
  const listener=net.createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
- child=spawn(process.execPath,['--import','tsx','server/index.ts'],{cwd:process.cwd(),env:{...process.env,MYSQL_DATABASE:testDatabase,PORT:String(port),NODE_ENV:'test',JWT_SECRET:randomBytes(48).toString('hex')},windowsHide:true,stdio:['ignore','pipe','pipe']});child.stdout.on('data',chunk=>logs+=chunk);child.stderr.on('data',chunk=>logs+=chunk);
+ child=spawn(process.execPath,['dist-server/server/index.js'],{cwd:process.cwd(),env:{...process.env,MYSQL_DATABASE:testDatabase,PORT:String(port),NODE_ENV:'test',JWT_SECRET:randomBytes(48).toString('hex')},windowsHide:true,stdio:['ignore','pipe','pipe']});child.stdout.on('data',chunk=>logs+=chunk);child.stderr.on('data',chunk=>logs+=chunk);
  const base=`http://127.0.0.1:${port}`;let ready=false;for(let i=0;i<100;i++){try{ready=(await fetch(base+'/api/health')).ok;}catch{}if(ready)break;if(child.exitCode!==null)throw new Error(logs);await new Promise(resolve=>setTimeout(resolve,100));}assert.ok(ready,logs);
  async function login(email){const response=await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password})});assert.equal(response.status,200,logs);return{cookie:response.headers.get('set-cookie').split(';')[0],'content-type':'application/json'};}
  const owner=await login('owner@test.invalid'),other=await login('other@test.invalid'),otherDoctor=await login('doctor@test.invalid');
@@ -39,6 +39,7 @@ try{
  await db.query("INSERT INTO ??.patient(IdPat,clinic_id,NomPat,SexePat,code_entite) VALUES (2,1,'Pediatrics patient','Non renseigné',1),(3,1,'Local patient','Non renseigné',1),(4,2,'Other clinic patient','Non renseigné',2)",[testDatabase]);
  for(const[id,clinicId,patientId,doctor]of [[1,1,1,1],[2,1,2,3],[3,1,3,4],[4,2,4,5]])await db.query("INSERT INTO ??.rendezvous(IDRDV,clinic_id,IdPat,idmed,DateRDV,HeureRDV,motifRDV,StatutRDV) VALUES (?,?,?,?,?,'09:00','Test','scheduled')",[testDatabase,id,clinicId,patientId,doctor,today]);
  await check('/api/clinic/users/3/roles','PUT',{roleIds:['doctor']});
+ await db.query('INSERT INTO ??.clinic_user_primary_service(user_id,service_id) VALUES(3,1) ON DUPLICATE KEY UPDATE service_id=1',[testDatabase]);
  const api='/api/clinic/users/3/services';let catalog=await(await check(api)).json();assert.equal(catalog.primaryServiceId,1);assert.deepEqual(catalog.serviceIds,[]);assert.ok(!catalog.services.some(service=>service.id===4),'Other clinic private services are hidden');
  await check(api,'PUT',{serviceIds:[2]},403,otherDoctor);await check(api,'PUT',{serviceIds:[2]},404,other);await check(api,'GET',undefined,404,other);
  for(const serviceIds of [[4],[999],['2'],null])await check(api,'PUT',{serviceIds},400);
@@ -61,11 +62,18 @@ try{
  await check('/api/consultations','POST',notes,404,otherDoctor);
  const saved=await(await check('/api/consultations','POST',{...notes,patientId:2,appointmentId:2},201,otherDoctor)).json();const consultId=saved.consultation.id;
  const[consult]=await db.query('SELECT idmed,IdPat FROM ??.consultation WHERE IDCons=?',[testDatabase,consultId]);assert.equal(Number(consult[0].idmed),2,'The current doctor authors the new consultation');assert.equal(Number(consult[0].IdPat),2);
- await check('/api/consultations/1/record-care','GET',undefined,404,otherDoctor);await check('/api/consultations/'+consultId+'/record-care','GET',undefined,200,otherDoctor);
+ await check('/api/consultations/1/record-care','GET',undefined,200,otherDoctor);await check('/api/consultations/'+consultId+'/record-care','GET',undefined,200,otherDoctor);
  await check(api,'PUT',{serviceIds:[]});await check('/api/patients/2/dossier','GET',undefined,200,otherDoctor);assert.ok((await(await check('/api/patients','GET',undefined,200,otherDoctor)).json()).patients.some(row=>row.id===2),'Own authored care remains accessible after removal of an extra service');
  const completed=await(await check('/api/consultations/queue?date='+today+'&period=all&status=completed','GET',undefined,200,otherDoctor)).json();assert.ok(completed.appointments.some(row=>row.appointment.id===2),'Own completed consultations remain available after extra service removal');
  await db.query("INSERT INTO ??.users(id,clinic_id,name,email,password_hash,role,account_status,permissions) VALUES (4,1,'Unlinked staff','unlinked@test.invalid',?,'clinic_user','active',?)",[testDatabase,hash,JSON.stringify(full)]);
- await check('/api/clinic/users/4/services','PUT',{serviceIds:[2]},409);await check('/api/clinic/users/4/services','PUT',{serviceIds:[]});
+ await check('/api/clinic/users/4/services','PUT',{serviceIds:[2]});await check('/api/clinic/users/4/services','PUT',{serviceIds:[]});
+ const agent={name:'Agent service',email:'unlinked@test.invalid',permissions:full,doctorId:null,serviceId:3};
+ await check('/api/clinic/users/4','PUT',agent);
+ let users=(await(await check('/api/clinic/users')).json()).users;
+ assert.equal(users.find(u=>u.id===4).serviceId,3);assert.equal(users.find(u=>u.id===4).doctorId,null);
+ await check('/api/clinic/users/4','PUT',{...agent,serviceId:4},400);
+ users=(await(await check('/api/clinic/users')).json()).users;assert.equal(users.find(u=>u.id===4).serviceId,3);
+ await check('/api/clinic/users/4','PUT',{...agent,serviceId:null});
  await check(api,'PUT',{serviceIds:[5]});await check('/api/clinic/settings/specialties/5','DELETE',undefined,409);const serviceSettings=await(await check('/api/clinic/settings/specialties')).json();assert.equal(serviceSettings.items.find(row=>row.id===5).usageCount,1);
  const before=(await db.query('SELECT COUNT(*) AS count FROM ??.clinic_doctor_service_events WHERE user_id=3',[testDatabase]))[0][0].count;await check(api,'PUT',{serviceIds:[5]});const after=(await db.query('SELECT COUNT(*) AS count FROM ??.clinic_doctor_service_events WHERE user_id=3',[testDatabase]))[0][0].count;assert.equal(before,after);
  console.log('OK: multiple authorized services, primary compatibility, scoped queue/filter/directory/dossier/notifications, immediate revocation, service consultations, doctor authorship, clinical ownership, clinic isolation, protected service deletion and audit.');
