@@ -1,3 +1,4 @@
+import {initializePublicContact} from './public-contact.js';
 import {initializeRegistrations} from "./registrations.js";
 import {databaseConfig} from './database-config.js';
 import {selectConfiguredDatabase,schemaWithoutDatabaseSelection} from './database-bootstrap.js';
@@ -875,6 +876,7 @@ try {
   await migrateSuperAdminToUsers();
   await initializeSubscriptions();
   await initializeRegistrations(pool);
+  await initializePublicContact(pool);
   await initializeExamReferrals();
   await initializeClinicSettings();
   await initializeAutomaticBilling();

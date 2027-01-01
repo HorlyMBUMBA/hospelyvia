@@ -1,4 +1,4 @@
-import {registerPublicContact} from './public-contact.js';
+import {registerPublicContact,registerContactAdministration,initializePublicContact} from './public-contact.js';
 import {initializeDoctorServiceAccess} from "./doctor-service-access.js";
 import {initializeRegistrations,registerRegistrationRoutes} from "./registrations.js";
 import {appointmentDoctors} from "./appointment-directory.js";
@@ -784,7 +784,8 @@ app.get("/api/notifications/tasks", requireAuth, async (_request, response, next
   }
 });
 
-registerPublicContact(app,mailTransport,mailFrom);
+registerPublicContact(app,mailTransport,mailFrom,pool);
+registerContactAdministration(app,requireSuperAdmin,pool,mailTransport,mailFrom);
 registerRegistrationRoutes(app,{db:pool,limit:authRateLimit,mail:mailTransport,from:mailFrom,baseUrl:process.env.APP_BASE_URL??(process.env.NODE_ENV==="production"?"https://hospelyvia.chlagrace-fogra.com":"http://127.0.0.1:5173"),ensureTrial});
 
 app.post("/api/auth/login", authRateLimit, async (request, response, next) => {
@@ -4524,6 +4525,7 @@ app.use((error: unknown, _request: Request, response: Response, _next: NextFunct
 try {
   await pool.query("SELECT 1 FROM clinics LIMIT 0");
   await initializeRegistrations(pool);
+  await initializePublicContact(pool);
   await initializeDoctorServiceAccess();
 } catch (error) {
   console.error(`Connexion à la base ${databaseName} impossible. Lancez d’abord npm run db:setup.`, error);

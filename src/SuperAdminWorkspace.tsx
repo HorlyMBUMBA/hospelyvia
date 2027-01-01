@@ -1,3 +1,4 @@
+import {ContactInbox} from './ContactInbox';
 import { SupportPanel } from "./SupportPanel";
 import { AdminClinicEdit } from "./AdminClinicEdit";
 import { AdminClinicCreate } from "./AdminClinicCreate";
@@ -11,8 +12,9 @@ import "./super-admin.css";
 
 
 
-type AdminSection = "support" | "create" | "dashboard" | "clinics" | "validations" | "subscriptions" | "offers";
+type AdminSection = "messages" | "support" | "create" | "dashboard" | "clinics" | "validations" | "subscriptions" | "offers";
 const menu = [
+  {id:"messages",label:"Messages publics",icon:"mail",description:"Recevez les contacts du site public et répondez par e-mail au nom d’Hospelyvia."},
   { id: "support", label: "Support", icon: "medical", description: "Répondez aux demandes des cliniques et suivez leur résolution." },
   { id: "dashboard", label: "Tableau de bord", icon: "grid", description: "Une vue claire de votre plateforme et des actions à suivre." },
   { id: "clinics", label: "Cliniques", icon: "building", description: "Recherchez un établissement et gérez son accès en quelques clics." },
@@ -22,6 +24,7 @@ const menu = [
 ] as const;
 function AdminIcon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
+    mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
     building: <><path d="M4 21V5l8-3 8 3v16M2 21h20M9 21v-5h6v5M8 7h1m6 0h1M8 11h1m6 0h1" /></>,
     check: <><path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M9 12l4 4L22 5" /></>,
@@ -99,7 +102,7 @@ export function SuperAdminWorkspace(props: Props) {
       <section className="sa-content" id="sa-content">
         <div className="sa-page-heading"><div><span className="sa-eyebrow">{tr("VOTRE ESPACE DE PILOTAGE")}</span><h1 ref={heading} tabIndex={-1}>{tr(current.label)}</h1><p>{tr(current.description)}</p></div><div className="sa-heading-actions">{section !== "create" && <button className="sa-add-clinic" onClick={() => navigate("create")} disabled={!plans.length}><span aria-hidden="true">＋</span>{tr("Ajouter une clinique")}</button>}<button className="sa-secondary" aria-label={tr(refreshing ? "Actualisation…" : "Actualiser")} onClick={() => void refresh()} disabled={refreshing}><AdminIcon name="refresh" size={16} /><span>{tr(refreshing ? "Actualisation…" : "Actualiser")}</span></button></div></div>
         {(notice || refreshError || creationNotice) && <div className="sa-notice" role="status">{refreshError || creationNotice || notice}</div>}
-        {section === "support" ? <SupportPanel admin/> : section === "create" ? <AdminClinicCreate plans={plans} language={language} onCancel={() => navigate("clinics")} onCreated={async id => {
+        {section === "messages" ? <ContactInbox/> : section === "support" ? <SupportPanel admin/> : section === "create" ? <AdminClinicCreate plans={plans} language={language} onCancel={() => navigate("clinics")} onCreated={async id => {
           setCreationNotice(tr("Clinique créée avec succès.") + " #" + id);
           try { await onRefresh(); } catch { setRefreshError(tr("La clinique est créée. Actualisez la liste pour la retrouver.")); }
           setSection("clinics"); setClinicStatus("all"); onSearch(String(id)); window.scrollTo({ top: 0, behavior: "instant" });
