@@ -1,3 +1,4 @@
+import {registerPublicContact} from './public-contact.js';
 import {initializeDoctorServiceAccess} from "./doctor-service-access.js";
 import {initializeRegistrations,registerRegistrationRoutes} from "./registrations.js";
 import {appointmentDoctors} from "./appointment-directory.js";
@@ -783,6 +784,7 @@ app.get("/api/notifications/tasks", requireAuth, async (_request, response, next
   }
 });
 
+registerPublicContact(app,mailTransport,mailFrom);
 registerRegistrationRoutes(app,{db:pool,limit:authRateLimit,mail:mailTransport,from:mailFrom,baseUrl:process.env.APP_BASE_URL??(process.env.NODE_ENV==="production"?"https://hospelyvia.chlagrace-fogra.com":"http://127.0.0.1:5173"),ensureTrial});
 
 app.post("/api/auth/login", authRateLimit, async (request, response, next) => {

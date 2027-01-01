@@ -1,3 +1,4 @@
+import {PublicContact} from './PublicContact';
 import {RegistrationSuccessPage,RegistrationConfirmationPage} from "./RegistrationPages";
 import {readRegistrationReceipt} from "./authApi";
 import type {RegistrationReceipt} from "./authApi";
@@ -1749,7 +1750,7 @@ export function PublicHome({ initialFeatureSlug, language, onLanguageChange, onO
     requestAnimationFrame(() => { if(origin) window.scrollTo({ top: origin.scrollY, behavior: "smooth" }); else document.getElementById("fonctionnalites")?.scrollIntoView({block:"start"}); });
   }
 
-  function navigatePublicSection(section: "accueil" | "fonctionnalites" | "parcours" | "securite" | "offres") {
+  function navigatePublicSection(section: "accueil" | "fonctionnalites" | "parcours" | "securite" | "offres" | "contact") {
     setMenuOpen(false);
     if (featureSlug) {
       window.history.pushState(null, "", `/#${section}`);
@@ -1770,7 +1771,7 @@ export function PublicHome({ initialFeatureSlug, language, onLanguageChange, onO
       <header className="public-header">
         <a className="public-brand" href="/#accueil" aria-label={`Hospelyvia, ${tr("Accueil")}`}><span className="public-brand-mark"><Icon name="medical" size={23} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a>
         <button className="public-menu-toggle" aria-expanded={menuOpen} aria-label={tr("Ouvrir le menu")} onClick={() => setMenuOpen((open) => !open)}><span/><span/><span/></button>
-        <nav className={`public-nav${menuOpen ? " public-nav-open" : ""}`} aria-label={tr("Navigation du site")}><a href="/#accueil" onClick={(event) => { event.preventDefault(); navigatePublicSection("accueil"); }}>{tr("Accueil")}</a><a href="/#fonctionnalites" onClick={(event) => { event.preventDefault(); navigatePublicSection("fonctionnalites"); }}>{tr("Fonctionnalités")}</a><a href="/#parcours" onClick={(event) => { event.preventDefault(); navigatePublicSection("parcours"); }}>{tr("Votre clinique")}</a><a href="/#offres" onClick={(event) => { event.preventDefault(); navigatePublicSection("offres"); }}>{tr("Nos offres")}</a><a href="/#securite" onClick={(event) => { event.preventDefault(); navigatePublicSection("securite"); }}>{tr("Sécurité")}</a></nav>
+        <nav className={`public-nav${menuOpen ? " public-nav-open" : ""}`} aria-label={tr("Navigation du site")}><a href="/#accueil" onClick={(event) => { event.preventDefault(); navigatePublicSection("accueil"); }}>{tr("Accueil")}</a><a href="/#fonctionnalites" onClick={(event) => { event.preventDefault(); navigatePublicSection("fonctionnalites"); }}>{tr("Fonctionnalités")}</a><a href="/#parcours" onClick={(event) => { event.preventDefault(); navigatePublicSection("parcours"); }}>{tr("Votre clinique")}</a><a href="/#offres" onClick={(event) => { event.preventDefault(); navigatePublicSection("offres"); }}>{tr("Nos offres")}</a><a href="/#contact" onClick={(event) => { event.preventDefault(); navigatePublicSection("contact"); }}>{tr("Contact")}</a></nav>
         <div className="public-header-actions"><LanguageSelect language={language} onChange={onLanguageChange} />{workspaceActive && <button className="public-login-link" onClick={onReturnToWorkspace}>{tr("Retour à l’espace de travail")}</button>}<button className="public-login-link" onClick={() => onOpenAuth("login")}>{tr("Se connecter")}</button><button className="public-cta public-cta-small" onClick={() => onOpenAuth("register")}>{tr("Créer un compte")} <Icon name="arrow" size={15} /></button></div>
       </header>
 
@@ -1836,19 +1837,22 @@ export function PublicHome({ initialFeatureSlug, language, onLanguageChange, onO
           ))}
         </section>
 
-        <section className="care-journey" id="parcours">
+        <section className="public-clinic-section" id="parcours" aria-label={tr("Votre clinique et la sécurité")}><div className="care-journey">
           <div className="journey-copy"><span className="public-section-kicker">{tr("Du premier contact au suivi")}</span><h2>{tr("Un parcours plus fluide,")}<br />{tr("à chaque étape.")}</h2><p>{tr("Hospelyvia rassemble les informations utiles pour aider chaque membre de l’équipe à intervenir au bon moment, avec une meilleure continuité de prise en charge.")}</p><button className="public-cta" onClick={() => onDemo()}>{tr("Explorer l’espace de démo")} <Icon name="arrow" size={16} /></button></div>
           <div className="journey-steps"><div className="journey-line" /><article><span className="journey-step-icon"><Icon name="calendar" size={19} /></span><div><small>01 · {tr("ACCUEIL")}</small><strong>{tr("Le patient est accueilli")}</strong><p>{tr("Son dossier et son rendez-vous sont retrouvés par l’équipe.")}</p></div></article><article><span className="journey-step-icon"><Icon name="pulse" size={19} /></span><div><small>02 · {tr("PRISE EN CHARGE")}</small><strong>{tr("Les soins sont coordonnés")}</strong><p>{tr("Constantes, consultation, prescriptions et examens se suivent.")}</p></div></article><article><span className="journey-step-icon"><Icon name="heart" size={19} /></span><div><small>03 · {tr("CONTINUITÉ")}</small><strong>{tr("Le suivi se poursuit")}</strong><p>{tr("Résultats, traitements, hospitalisation ou maternité restent liés.")}</p></div></article></div>
+        </div>
+        <section className="public-security" id="securite"><span className="security-badge"><Icon name="shield" size={22} /></span><div><span className="public-section-kicker">{tr("CONFIDENTIALITÉ & RESPONSABILITÉ")}</span><h2>{tr("Les données de santé méritent une attention particulière.")}</h2><p>{tr("Hospelyvia est conçu pour organiser les accès et protéger les informations. Les règles de sécurité, d’hébergement et de conformité doivent être configurées et validées pour votre établissement avant toute utilisation réelle.")}</p></div><button className="security-link" onClick={() => onOpenAuth("register")}>{tr("Découvrir Hospelyvia")} <Icon name="arrow" size={16} /></button></section>
         </section>
 
         <PublicSubscriptionOffers language={language} onCreate={plan => onOpenAuth("register",plan)} />
 
-        <section className="public-security" id="securite"><span className="security-badge"><Icon name="shield" size={22} /></span><div><span className="public-section-kicker">{tr("CONFIDENTIALITÉ & RESPONSABILITÉ")}</span><h2>{tr("Les données de santé méritent une attention particulière.")}</h2><p>{tr("Hospelyvia est conçu pour organiser les accès et protéger les informations. Les règles de sécurité, d’hébergement et de conformité doivent être configurées et validées pour votre établissement avant toute utilisation réelle.")}</p></div><button className="security-link" onClick={() => onOpenAuth("register")}>{tr("Découvrir Hospelyvia")} <Icon name="arrow" size={16} /></button></section>
+
 
         <section className="public-final-cta"><div className="final-cta-mark"><Icon name="medical" size={26} /></div><div><span>{tr("PRÊT À SIMPLIFIER LA GESTION DE VOTRE CLINIQUE ?")}</span><h2>{tr("Votre équipe mérite un espace plus clair.")}</h2><p>{tr("Découvrez comment Hospelyvia peut réunir vos services et votre parcours de soins.")}</p></div><div className="final-cta-actions"><button className="public-cta public-cta-white" onClick={() => onOpenAuth("register")}>{tr("Créer un compte")} <Icon name="arrow" size={16} /></button><button className="public-demo-light" onClick={onDemo}>{tr("Voir la démo")}</button></div></section>
+        <PublicContact />
       </main>}
 
-      <footer className="public-footer"><a className="public-brand footer-public-brand" href="/#accueil"><span className="public-brand-mark"><Icon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a><span>© {CURRENT_YEAR} {tr("Hospelyvia — Gestion médicale simplifiée")} · {tr("Développé par")} <strong className="footer-developer">Homni Services</strong></span><nav><a href="/#fonctionnalites">{tr("Fonctionnalités")}</a><a href="/#offres">{tr("Nos offres")}</a><a href="/#securite">{tr("Confidentialité")}</a><button onClick={() => onOpenAuth("login")}>{tr("Connexion")}</button><button onClick={onOpenSuperAdmin}>{tr("Administration")}</button></nav></footer>
+      <footer className="public-footer"><a className="public-brand footer-public-brand" href="/#accueil"><span className="public-brand-mark"><Icon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("Le parcours de soins connecté")}</small></span></a><span>© {CURRENT_YEAR} {tr("Hospelyvia — Gestion médicale simplifiée")} · {tr("Développé par")} <strong className="footer-developer">Homni Services</strong></span><nav><a href="/#fonctionnalites">{tr("Fonctionnalités")}</a><a href="/#offres">{tr("Nos offres")}</a><a href="/#securite">{tr("Confidentialité")}</a><a href="/#contact">{tr("Contact")}</a><button onClick={() => onOpenAuth("login")}>{tr("Connexion")}</button><button onClick={onOpenSuperAdmin}>{tr("Administration")}</button></nav></footer>
     </div>
   );
 }
