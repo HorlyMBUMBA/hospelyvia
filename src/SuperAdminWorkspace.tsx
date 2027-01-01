@@ -1,3 +1,4 @@
+import {SuperAdminNavigation,type AdminSection} from './SuperAdminNavigation';
 import {ContactInbox} from './ContactInbox';
 import { SupportPanel } from "./SupportPanel";
 import { AdminClinicEdit } from "./AdminClinicEdit";
@@ -12,7 +13,6 @@ import "./super-admin.css";
 
 
 
-type AdminSection = "messages" | "support" | "create" | "dashboard" | "clinics" | "validations" | "subscriptions" | "offers";
 const menu = [
   {id:"messages",label:"Messages publics",icon:"mail",description:"Recevez les contacts du site public et répondez par e-mail au nom d’Hospelyvia."},
   { id: "support", label: "Support", icon: "medical", description: "Répondez aux demandes des cliniques et suivez leur résolution." },
@@ -93,8 +93,7 @@ export function SuperAdminWorkspace(props: Props) {
     <aside ref={mobileMenuRef} className="sa-floating-sidebar">
       <button className="sa-brand" onClick={() => navigate("dashboard")} aria-label={tr("Hospelyvia — Tableau de bord")}><span className="sa-brand-symbol"><AdminIcon name="medical" size={21} /></span><span>Hospe<span>lyvia</span><small>{tr("SUPER ADMINISTRATION")}</small></span></button>
       <div className="sa-menu-caption">{tr("PILOTAGE DE LA PLATEFORME")}</div>
-      <button className="sa-sidebar-create" onClick={() => navigate("create")}><span aria-hidden="true">＋</span>{tr("Ajouter une clinique")}</button>
-      <nav className="sa-navigation" aria-label={tr("Menu super administrateur")}>{menu.map(item => <button key={item.id} className={section === item.id ? "active" : ""} aria-current={section === item.id ? "page" : undefined} onClick={() => navigate(item.id)} title={tr(item.label)}><AdminIcon name={item.icon} /><span>{tr(item.label)}</span>{item.id === "validations" && pending.length > 0 && <b>{pending.length}</b>}</button>)}</nav>
+      <SuperAdminNavigation section={section} pending={pending.length} onNavigate={navigate} tr={tr} icon={name=><AdminIcon name={name}/>}/>
       <div className="sa-sidebar-bottom"><div className="sa-access-note"><AdminIcon name="shield" size={19} /><span>{tr("Un espace pour tout piloter")}<small>{tr("Accès super administrateur")}</small></span></div><button onClick={onExit}><AdminIcon name="globe" size={17} />{tr("Voir le site public")}</button><button onClick={() => void onSignOut()}><AdminIcon name="logout" size={17} />{tr("Se déconnecter")}</button></div>
     </aside>
     <div className="sa-main">
